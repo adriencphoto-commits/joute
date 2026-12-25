@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Joute VR</title>
+<meta name="claude:search" content="Jeu de joute équestre en réalité virtuelle pour casque Quest, avec un mode à la souris ou au doigt. Le joueur charge à cheval dans une lice médiévale, tient sa lance à deux mains et doit désarçonner cinq chevaliers l'un après l'autre. Quintaine d'entraînement. Autres noms : jousting, tournoi de chevaliers, duel à la lance, WebXR.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Grenze:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--gueules:#8e1b26;--sombre:#6d121c;--os:#f3e6c6;--or:#e8b84a;--encre:#21140f;--doux:#e9c9b4;--filet:rgba(243,230,198,.35)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#c9a77c;color:var(--os);font:18px/1.35 Grenze,Georgia,serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+h1,h2,b.g{font-family:"Grenze Gotisch","Grenze",Georgia,serif;font-weight:700;line-height:.95;margin:0}p{margin:0}[hidden]{display:none!important}
+#vue{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button{font:600 19px/1.15 Grenze,Georgia,serif;color:var(--os);background:transparent;border:1.5px solid var(--filet);border-radius:3px;min-height:46px;padding:9px 14px;cursor:pointer}
+button:hover{background:var(--sombre)}button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.fort{background:var(--os);border-color:var(--os);color:var(--encre);font-size:22px;min-height:54px}.fort:hover{background:#fff}
+/* le gonfanon */
+#menu{position:fixed;z-index:3;left:max(28px,5vw);top:0;width:min(400px,calc(100vw - 32px));max-height:100dvh;overflow-y:auto;scrollbar-width:none;background:var(--gueules);padding:30px 28px 74px;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 46px),0 100%)}
+#menu::-webkit-scrollbar{display:none}
+#menu h1{font-size:clamp(64px,9vw,96px)}#sous{color:var(--doux);margin-top:10px}
+#menu .pile{display:grid;gap:10px;margin-top:20px}#err{color:var(--or);margin-top:10px}#err:empty{display:none}
+#rang{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:22px}#rang figure{margin:0;text-align:center;font-size:14px;line-height:1.1}#rang canvas{width:100%;display:block;margin-bottom:5px}#rang .ko canvas{opacity:.35}#rang .ko figcaption{text-decoration:line-through;opacity:.7}
+.lien{border:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--filet);justify-self:start;padding:8px 0}.lien:hover{background:none}
+fieldset{border:0;margin:0;padding:0}legend{padding:0 0 5px;color:var(--doux)}fieldset div{display:flex;border:1.5px solid var(--filet);border-radius:3px;overflow:hidden}fieldset button{flex:1;border:0;border-radius:0;padding:6px 4px;font-size:17px}fieldset button+button{border-left:1.5px solid var(--filet)}fieldset button[aria-pressed=true]{background:var(--os);color:var(--encre)}fieldset button:focus-visible{outline-offset:-3px}
+/* en lice */
+#carte{position:fixed;z-index:2;left:max(20px,4vw);bottom:calc(24px + env(safe-area-inset-bottom));width:min(420px,calc(100vw - 32px));background:var(--gueules);padding:18px 20px 20px;border-radius:3px;box-shadow:0 10px 34px rgba(33,20,15,.35)}
+#carte header{display:flex;gap:14px;align-items:center}#carte header canvas{width:58px;flex:none}#carte h2{font-size:38px}#carte p{margin-top:8px}#carte .pile{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}#carte .pile button{flex:1 1 auto}
+.jauge{display:grid;grid-template-columns:6.4em 1fr;align-items:center;gap:10px;margin-top:9px}.jauge i{display:block;height:12px;background:var(--sombre);border-radius:2px;overflow:hidden}.jauge i::before{content:'';display:block;height:100%;width:var(--v);background:var(--os)}.jauge+.jauge i::before{background:var(--or)}
+#stop,#esq{position:fixed;z-index:2;background:var(--gueules)}#stop{right:calc(14px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top))}#esq{right:calc(18px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));min-height:78px;padding:0 24px;touch-action:none}
+#dit{position:fixed;z-index:2;left:0;right:0;top:calc(9vh + env(safe-area-inset-top));text-align:center;padding:0 60px;pointer-events:none;opacity:0;transition:opacity .18s;text-shadow:0 2px 14px rgba(33,20,15,.9),0 0 3px rgba(33,20,15,.9);font-size:21px}#dit.on{opacity:1}#dit b{display:block;font-size:clamp(40px,8vw,68px)}
+.xr #menu,.xr #carte,.xr #stop,.xr #esq,.xr #dit{display:none!important}
+#charge{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:var(--gueules);font:700 34px "Grenze Gotisch",Georgia,serif}
+@media(orientation:portrait),(max-width:700px){#menu{left:16px;top:auto;bottom:0;width:calc(100vw - 32px);max-height:66dvh;padding:44px 20px calc(18px + env(safe-area-inset-bottom));clip-path:polygon(0 0,50% 26px,100% 0,100% 100%,0 100%)}#menu h1{font-size:60px}#menu .pile,#rang{margin-top:14px}#carte{left:16px}}
+@media(max-height:520px){#menu{padding:12px 20px 40px;width:min(400px,46vw)}#menu h1{font-size:46px}#sous,#rang{display:none}#menu .pile{margin-top:10px;gap:6px}#carte{bottom:10px;padding:12px 16px}#carte h2{font-size:28px}#dit{top:4vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="vue" aria-label="Lice de tournoi en 3D"></canvas>
+<div id="charge">On sable la lice…</div>
+<main id="menu">
+  <h1 id="titre">Joute</h1><p id="sous"></p>
+  <div id="rang"></div>
+  <div class="pile" id="v-accueil"><button id="b-vr" class="fort" type="button" hidden>Entrer en VR</button><button id="b-tournoi" class="fort" type="button">Entrer en lice</button><button id="b-quintaine" type="button">S’entraîner à la quintaine</button><button id="b-regl" class="lien" type="button">Réglages</button><p id="ou" style="color:var(--doux);font-size:16px" hidden></p></div>
+  <div class="pile" id="v-regl" hidden><div class="pile" id="opts" style="margin:0"></div><button id="b-retour" type="button">Retour</button></div>
+  <p id="err" role="alert"></p>
+</main>
+<section id="carte" hidden></section>
+<button id="stop" type="button" hidden>Pause</button><button id="esq" type="button" hidden>Esquiver</button>
+<div id="dit" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@9.38.1/babylon.js"></script>
+<script>
+{
