@@ -5,6 +5,7 @@
 <title>Joute VR</title>
 <meta name="claude:search" content="Jeu de joute équestre en réalité virtuelle pour casque Quest, avec un mode à la souris ou au doigt. Le joueur charge à cheval dans une lice médiévale, tient sa lance à deux mains et doit désarçonner cinq chevaliers l'un après l'autre. Quintaine d'entraînement. Autres noms : jousting, tournoi de chevaliers, duel à la lance, WebXR.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8e1b26">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Grenze:wght@400;600&display=swap">
 <style>
 :root{color-scheme:dark;--gueules:#8e1b26;--sombre:#6d121c;--os:#f3e6c6;--or:#e8b84a;--encre:#21140f;--doux:#e9c9b4;--filet:rgba(243,230,198,.35)}
@@ -27,14 +28,17 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0 0 5px;color:var(--doux)}fi
 #carte{position:fixed;z-index:2;left:max(20px,4vw);bottom:calc(24px + env(safe-area-inset-bottom));width:min(420px,calc(100vw - 32px));background:var(--gueules);padding:18px 20px 20px;border-radius:3px;box-shadow:0 10px 34px rgba(33,20,15,.35)}
 #carte header{display:flex;gap:14px;align-items:center}#carte header canvas{width:58px;flex:none}#carte h2{font-size:38px}#carte p{margin-top:8px}#carte .pile{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}#carte .pile button{flex:1 1 auto}
 .jauge{display:grid;grid-template-columns:6.4em 1fr;align-items:center;gap:10px;margin-top:9px}.jauge i{display:block;height:12px;background:var(--sombre);border-radius:2px;overflow:hidden}.jauge i::before{content:'';display:block;height:100%;width:var(--v);background:var(--os)}.jauge+.jauge i::before{background:var(--or)}
-#stop,#esq,#est{position:fixed;z-index:2;background:var(--gueules)}#stop{right:calc(14px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top))}#esq{right:calc(18px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));min-height:78px;padding:0 24px;touch-action:none}
-#est{right:calc(18px + env(safe-area-inset-right));bottom:calc(114px + env(safe-area-inset-bottom));min-height:96px;min-width:122px;font-size:24px;touch-action:none;background:var(--os);color:var(--encre)}
+#stop,#esq{position:fixed;z-index:2;background:var(--gueules)}#stop{right:calc(14px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top))}#esq{left:calc(16px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;padding:0;font-size:18px;touch-action:none}#esq.on{background:var(--os);color:var(--encre)}
+#garde{position:fixed;z-index:2;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:92px;text-align:center;font-size:15px;line-height:1.1;pointer-events:none;text-shadow:0 1px 6px rgba(33,20,15,.95),0 0 2px rgba(33,20,15,.95)}#garde canvas{width:92px;height:104px;display:block}
 #temps{width:100%;height:44px;margin:6px 0 0;accent-color:var(--or);display:block}
 #dit{position:fixed;z-index:2;left:0;right:0;top:calc(9vh + env(safe-area-inset-top));text-align:center;padding:0 60px;pointer-events:none;opacity:0;transition:opacity .18s;text-shadow:0 2px 14px rgba(33,20,15,.9),0 0 3px rgba(33,20,15,.9);font-size:21px}#dit.on{opacity:1}#dit b{display:block;font-size:clamp(40px,8vw,68px)}
-.xr #menu,.xr #carte,.xr #stop,.xr #esq,.xr #est,.xr #dit{display:none!important}
+.xr #menu,.xr #carte,.xr #stop,.xr #esq,.xr #garde,.xr #dit{display:none!important}
 #charge{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:var(--gueules);font:700 34px "Grenze Gotisch",Georgia,serif}
-@media(orientation:portrait),(max-width:700px){#menu{left:16px;top:auto;bottom:0;width:calc(100vw - 32px);max-height:66dvh;padding:44px 20px calc(18px + env(safe-area-inset-bottom));clip-path:polygon(0 0,50% 26px,100% 0,100% 100%,0 100%)}#menu h1{font-size:60px}#menu .pile,#rang{margin-top:14px}#carte{left:16px}}
-@media(max-height:520px){#menu{padding:12px 20px 40px;width:min(400px,46vw)}#menu h1{font-size:46px}#sous,#rang{display:none}#menu .pile{margin-top:10px;gap:6px}#carte{bottom:10px;padding:12px 16px}#carte h2{font-size:28px}#dit{top:4vh}}
+/* téléphone tenu droit : tout se joue en bas, sous les pouces */
+@media(orientation:portrait),(max-width:700px){#menu{left:0;top:auto;bottom:0;width:100vw;max-height:62dvh;padding:46px 20px calc(16px + env(safe-area-inset-bottom));clip-path:polygon(0 0,50% 30px,100% 0,100% 100%,0 100%)}#menu h1{font-size:58px}#sous{margin-top:6px}#menu .pile,#rang{margin-top:14px}
+#carte{left:0;right:0;bottom:0;width:100vw;border-radius:0;clip-path:polygon(0 0,50% 22px,100% 0,100% 100%,0 100%);padding:34px 20px calc(18px + env(safe-area-inset-bottom));box-shadow:none}#carte header canvas{width:46px}#carte h2{font-size:32px}#carte p{font-size:17px;line-height:1.3;margin-top:7px}#carte .fort{min-height:62px;font-size:24px}#carte .pile button{flex:1 1 40%}#dit{padding:0 24px;top:calc(17vh + env(safe-area-inset-top))}}
+/* téléphone couché */
+@media(max-height:520px) and (orientation:landscape){#menu{left:calc(20px + env(safe-area-inset-left));padding:10px 20px 42px;width:min(380px,46vw)}#menu h1{font-size:44px}#sous,#rang{display:none}#menu .pile{margin-top:8px;gap:6px}#carte{left:calc(12px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));width:min(400px,48vw);padding:10px 14px 12px}#carte header canvas{width:36px}#carte h2{font-size:26px}#carte p{font-size:16px;line-height:1.25;margin-top:5px}#carte .pile{margin-top:9px}#temps{height:34px}#dit{top:4vh}#dit b{font-size:42px}#garde{width:74px;font-size:14px}#garde canvas{width:74px;height:84px}#esq{width:92px;height:92px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -49,7 +53,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0 0 5px;color:var(--doux)}fi
   <p id="err" role="alert"></p>
 </main>
 <section id="carte" hidden></section>
-<button id="stop" type="button" hidden>Pause</button><button id="est" type="button" hidden>Estoc</button><button id="esq" type="button" hidden>Esquiver</button>
+<button id="stop" type="button" hidden>Pause</button><div id="garde" hidden><canvas width="184" height="208"></canvas><span></span></div><button id="esq" type="button" hidden>Esquiver</button>
 <div id="dit" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@9.38.1/babylon.js"></script>
 <script>

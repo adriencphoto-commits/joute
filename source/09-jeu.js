@@ -5,10 +5,12 @@ const REGL = {
   force: { nom: 'Adversaires', v: [['doux', 'Cléments'], ['franc', 'Francs'], ['rude', 'Rudes']] },
   repere: { nom: 'Repère de visée', v: [[1, 'Montré'], [0, 'Caché']] },
   prise: { nom: 'Prise de la lance', v: [['tenir', 'Serrer'], ['appui', 'Un appui']], xr: 1 },
+  esquive: { nom: 'Esquive', v: [['bouton', 'Bouton'], ['pencher', 'Pencher le téléphone']], tactile: 1 },
+  plein: { nom: 'Plein écran', v: [[1, 'Oui'], [0, 'Non']], tactile: 1 },
   son: { nom: 'Sons', v: [[1, 'Oui'], [0, 'Non']] },
 };
-const cfg = { force: 'franc', repere: 1, prise: 'tenir', son: 1 }, memo = { rang: 0, sacre: 0 };
-try { const s = JSON.parse(localStorage.getItem('joute') || '{}'); for (const k in REGL) if (REGL[k].v.some(v => v[0] === s[k])) cfg[k] = s[k]; memo.rang = clamp(s.rang | 0, 0, 4); memo.sacre = s.sacre | 0; } catch (e) { }
+const cfg = { force: 'franc', repere: 1, prise: 'tenir', son: 1, esquive: 'bouton', plein: 1 }, memo = { rang: 0, sacre: 0, geste: 0 };
+try { const s = JSON.parse(localStorage.getItem('joute') || '{}'); for (const k in REGL) if (REGL[k].v.some(v => v[0] === s[k])) cfg[k] = s[k]; memo.rang = clamp(s.rang | 0, 0, 4); memo.sacre = s.sacre | 0; memo.geste = s.geste | 0; } catch (e) { }
 const garder = () => { try { localStorage.setItem('joute', JSON.stringify({ ...cfg, ...memo })); } catch (e) { } };
 const DUR = { doux: { e: 1.7, t: 0.75, c: 0.7 }, franc: { e: 1, t: 1, c: 1 }, rude: { e: 0.6, t: 1.25, c: 1.2 } };
 const ECART = 74, V1 = 7.6, OEIL = 2.45, MATENUE = 2.2;
@@ -48,7 +50,8 @@ const cercle = B.MeshBuilder.CreateTorus('cercle', { diameter: 1, thickness: 0.0
 /* postures de garde : décalage de l'écu [droite, haut, avant] */
 const GARDES = { neutre: [0, 0, 0], haute: [0.13, 0.27, -0.04], basse: [0.01, -0.25, 0], ouverte: [-0.27, -0.06, 0.12] };
 function estoquer() { if (phase !== 'charge' || Tj - L.te < 0.8 || L.touche) return; L.te = Tj; L.w.x += hasard(-0.5, 0.5); L.w.y += hasard(-0.4, 0.6); son.estoc(); vibrerTout(0.45, 60); }
-const estoc = () => { const q = Tj - L.te; return q > 1 ? [0.88, 0] : q < 0.21 ? [1.35, 1] : q < 0.42 ? [1.05, 2] : [0.78, 3]; }; // [force, 0 aucun, 1 parfait, 2 un peu tôt, 3 trop tôt]
+const estoc = () => { const q = Tj - L.te; return q > 1 ? [0.88, 0] : q < (TACTILE && !xrOn ? 0.27 : 0.21) ? [1.35, 1] : q < 0.42 ? [1.05, 2] : [0.78, 3]; }; // [force, 0 aucun, 1 parfait, 2 un peu tôt, 3 trop tôt]
+const GESTE = () => xrOn ? 'Pousse les deux mains vers l’avant' : TACTILE ? 'Lâche le doigt' : 'Clique';
 const DITS = ['', ' Et l’estoc est parfait.', ' Ton estoc est parti un peu tôt.', ' Ton estoc est parti bien trop tôt, le bras était déjà mou.'];
 /* pièces d'armure qui volent */
 const pieces = [];
@@ -87,7 +90,7 @@ function voiler(dt) { if (noir.fn && noir.a >= 1) { const f = noir.fn; noir.fn =
 
 /* ---------- déroulé ---------- */
 const vibrer = (h, a, ms) => { const g = h.src && h.src.gamepad, k = g && g.hapticActuators && g.hapticActuators[0]; if (k && k.pulse) try { k.pulse(clamp(a), ms); } catch (e) { } }, vibrerTout = (a, ms) => { if (xrOn) for (const h of mains) vibrer(h, a, ms); else if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } };
-function entrer(m, i = 0) { son.init(); fondu(() => { film.ranger(); ambiancer(m === 'quintaine' ? 'jour' : RIVAUX[i].amb); mode = m; etat = 'jeu'; rang = i; passe = 0; dernier = null; maTenue.v = MATENUE; mien.racine.setEnabled(true); lance.racine.setEnabled(true); quint.racine.setEnabled(m === 'quintaine'); vu = false; if (m === 'quintaine') { if (riv) riv.face.setEnabled(false); riv = null; } else appeler(i); placer(); }); }
+function entrer(m, i = 0) { son.init(); pleinEcran(true); fondu(() => { film.ranger(); ambiancer(m === 'quintaine' ? 'jour' : RIVAUX[i].amb); mode = m; etat = 'jeu'; rang = i; passe = 0; dernier = null; maTenue.v = MATENUE; mien.racine.setEnabled(true); lance.racine.setEnabled(true); quint.racine.setEnabled(m === 'quintaine'); vu = false; if (m === 'quintaine') { if (riv) riv.face.setEnabled(false); riv = null; } else appeler(i); placer(); }); }
 function placer() { // chacun à son bout de lice
   taire(); lance.racine.setEnabled(true); film.vider(); L.te = -9; L.pv = 0; monEcu();
   s = v = 0; phase = 'arme'; tp = 0; lent = lentBut = 1; L.touche = false; lance.reparer(); L.w.setAll(0); L.dir.copyFrom(DEBOUT); L.p.copyFrom(FOURREAU); for (const h of mains) h.tient = false; L.arr = L.av = null; rig.position.y = base.y; pM.reset(); pR.reset(); troncon.t = 0; troncon.m.setEnabled(false); foule.but = 0.14; vise.x = vise.x0; vise.y = vise.y0;
@@ -95,10 +98,10 @@ function placer() { // chacun à son bout de lice
   L.lp = L.zp = undefined; if (riv) { riv.lp = undefined; riv.but.y = 0; riv.pare = 0; } maTouche = null;
   carteArme();
 }
-function sonner() { phase = 'sonne'; tp = 0; carte(null); son.appel(); foule.but = 0.6; }
+function sonner() { phase = 'sonne'; tp = 0; carte(null); if (TACTILE && !xrOn && memo.geste < 2) { memo.geste++; garder(); dire('Doigt posé pour viser', 'lâche quand le cercle se referme', 3.4); } son.appel(); foule.but = 0.6; }
 function carteArme() {
-  const q = mode === 'quintaine', d = dernier, geste = xrOn ? 'Saisis la lance à deux mains, ton cheval partira tout seul.' : TACTILE ? 'Glisse le doigt pour placer la pointe, puis touche Estoc quand le cercle se referme.' : 'La souris place la pointe, un clic donne l’estoc, la barre d’espace fait esquiver.';
-  if (q) carte({ t: d ? d.t : 'La quintaine', x: (d ? d.x + ' ' : 'L’écu pivote, le sac de sable revient. Garde la pointe au centre et pousse les deux mains quand le cercle se referme. ') + (d ? '' : geste), j: d && d.f ? [['Ton coup', clamp(d.f / 1.2)]] : null, b: [[d ? 'Recommencer' : 'Charger', sonner, 1], [xrOn ? 'Tournoi' : 'Quitter', xrOn ? () => entrer('tournoi', memo.rang) : quitter]], lance: 1 });
+  const q = mode === 'quintaine', d = dernier, geste = xrOn ? 'Saisis la lance à deux mains, ton cheval partira tout seul.' : TACTILE ? 'Garde le doigt posé pour viser, puis lâche quand le cercle se referme.' : 'La souris place la pointe, un clic donne l’estoc, la barre d’espace fait esquiver.';
+  if (q) carte({ t: d ? d.t : 'La quintaine', x: (d ? d.x + ' ' : 'L’écu pivote, le sac de sable revient. Garde la pointe au centre. ' + (TACTILE && !xrOn ? '' : 'Donne l’estoc quand le cercle se referme. ')) + (d ? '' : geste), j: d && d.f ? [['Ton coup', clamp(d.f / 1.2)]] : null, b: [[d ? 'Recommencer' : 'Charger', sonner, 1], [xrOn ? 'Tournoi' : 'Quitter', xrOn ? () => entrer('tournoi', memo.rang) : quitter]], lance: 1 });
   else { const A = riv.A, k = monEcu(); carte({ t: d ? d.t : A.nom + ' ' + A.dit, x: d ? d.x + (k === 2 ? ' Toi, tu n’as plus d’écu et le prochain coup sera le bon.' : k === 1 ? ' Ton propre écu est fendu.' : '') : (A.cond ? A.cond + ' ' : '') + A.aide + ' ' + geste, a: A, b: [[passe ? 'Charger encore' : 'Charger', sonner, 1]], lance: 1 }); }
 }
 function finPasse() { // après le croisement
@@ -109,18 +112,18 @@ function finPasse() { // après le croisement
 }
 function suivant() { film.ranger(); if (rang === 4) { memo.sacre++; memo.rang = 0; garder(); sacre(); return; } rang++; memo.rang = rang; garder(); passe = 0; dernier = null; maTenue.v = MATENUE; ambiancer(RIVAUX[rang].amb); appeler(rang); placer(); drawRang(); }
 function revoir() { // la scène du coup, en miniature
-  taire(); phase = 'revoir'; tp = 0; s = v = 0; lent = lentBut = 1; monde.position.z = 0; lance.racine.setEnabled(false); foule.but = 0.3; film.monter(); carte({ t: riv.vaincu === 'heaume' ? 'Heaume arraché' : 'Désarçonné', x: xrOn ? 'Attrape la scène en serrant une manette, à deux mains pour l’agrandir. Le stick remonte le temps.' : 'Fais tourner la scène, et remonte le temps avec la réglette.', temps: 1, b: [[rang === 4 ? 'Recevoir la couronne' : 'Duel suivant', () => fondu(suivant), 1], ['Quitter', quitter]] }); }
+  taire(); phase = 'revoir'; tp = 0; s = v = 0; lent = lentBut = 1; monde.position.z = 0; lance.racine.setEnabled(false); foule.but = 0.3; film.monter(); carte({ t: riv.vaincu === 'heaume' ? 'Heaume arraché' : 'Désarçonné', x: xrOn ? 'Attrape la scène en serrant une manette, à deux mains pour l’agrandir. Le stick remonte le temps.' : TACTILE ? 'Tourne la scène au doigt, écarte deux doigts pour l’agrandir, et remonte le temps avec la réglette.' : 'Fais tourner la scène, et remonte le temps avec la réglette.', temps: 1, b: [[rang === 4 ? 'Recevoir la couronne' : 'Duel suivant', () => fondu(suivant), 1], ['Quitter', quitter]] }); }
 function sacre() { taire(); phase = 'sacre'; tp = 0; s = v = 0; monde.position.z = 39; if (riv) { ramasser(); riv.ch.remettre(); riv.face.setEnabled(false); } lance.reparer(); foule.but = 1; son.victoire(); drawRang(); carte({ t: 'Champion de la lice', x: 'Cinq chevaliers à terre. La tribune est debout, la couronne est pour toi.', b: [['Nouveau tournoi', () => entrer('tournoi', 0), 1], ['Quitter', quitter]] }); }
 function terre() { // je suis désarçonné : voile, puis au sol, sans mouvement de caméra imposé
   taire();
   phase = 'terre'; tp = 0; noir.a = 1; noir.but = 0; lent = lentBut = 1; son.chute(null, 5); vibrerTout(1, 400); foule.but = 0.9; son.defaite(); mien.racine.setEnabled(false); lance.racine.setEnabled(false); rig.position.y = base.y + 1.75; targe.setEnabled(false);
   carte({ t: 'Désarçonné', x: `${riv.A.nom} ${riv.A.dit} t’envoie au sol. ${rang ? `Tu avais vaincu ${rang === 1 ? 'un chevalier' : rang + ' chevaliers'}.` : 'Le tournoi s’arrête là pour cette fois.'}`, a: riv.A, b: [['Reprendre ce duel', () => entrer('tournoi', rang), 1], ['Quitter', quitter]] });
 }
-function quitter() { fondu(() => { film.ranger(); ambiancer('jour'); taire(); etat = 'accueil'; phase = ''; carte(null); if (xrOn) { menuXR(); } vitrine(); drawRang(); }); }
+function quitter() { pleinEcran(false); fondu(() => { film.ranger(); ambiancer('jour'); taire(); etat = 'accueil'; phase = ''; carte(null); if (xrOn) { menuXR(); } vitrine(); drawRang(); }); }
 function vitrine() { ambiancer('jour'); appeler(memo.sacre ? 4 : 3); riv.ch.remettre(); riv.l.reparer(); riv.s = 8; riv.dir.set(-0.42, 0.10, -0.9).normalize(); quint.racine.setEnabled(false); lent = lentBut = 1; rig.position.y = base.y; const x = xrOn; face.position.x = x ? COULOIR : 0; mien.racine.setEnabled(x); lance.racine.setEnabled(false); targe.setEnabled(x); s = v = 0; foule.but = 0.5; troncon.m.setEnabled(false); troncon.t = 0; }
 
 /* ---------- la lance dans mes mains ---------- */
-const vise = { x: -0.18, y: 0.30, x0: -0.18, y0: 0.30, esq: 0 }, base = V(), _t = V(), _u = V(), _w = V(), _r = V(), _c = V();
+const vise = { x: -0.18, y: 0.30, x0: TACTILE ? -0.36 : -0.18, y0: TACTILE ? 0.12 : 0.30, esq: 0, pen: 0 }, base = V(), _t = V(), _u = V(), _w = V(), _r = V(), _c = V();
 const EPD = V(), EPG = V();
 function porterLance(dt) {
   const but = _t, main = _u; let w0 = 14, z = 0.75, n = 0; const lourd = etat === 'jeu' && riv && riv.A.lourd ? 0.70 : 1, nerf = etat === 'jeu' && riv && riv.A.nerveux ? 2.6 : 1; const g = mien.g, ph = mien.ph * TAU;
@@ -134,7 +137,7 @@ function porterLance(dt) {
     else if (n === 1) { main.copyFrom(L.arr.p); but.copyFrom(L.arr.rd); but.y -= 0.22; but.normalize(); w0 = 4.5; z = 0.9; } // d'une seule main elle pèse et traîne
     else { main.copyFrom(FOURREAU); but.copyFrom(DEBOUT); w0 = 7; z = 0.9; }
   } else {
-    main.set(0.27 + tete.p.x * 0.6, 1.90 + (tete.p.y - OEIL) * 0.7, -0.24); const bas = phase === 'charge' || phase === 'passe' || phase === 'sonne'; n = 2; w0 = 10; z = 0.72;
+    main.set(0.27 + tete.p.x * 0.6, 1.90 + (tete.p.y - OEIL) * 0.7, -0.24); const bas = phase === 'charge' || phase === 'passe' || phase === 'sonne'; n = 2; w0 = TACTILE ? 12.5 : 10; z = 0.76;
     if (bas) { const f = Math.tan(cam.fov / 2), asp = engine.getAspectRatio(cam), hor = cam.fovMode === B.Camera.FOVMODE_HORIZONTAL_FIXED, tx = hor ? f : f * asp, ty = hor ? f / asp : f; _w.set(vise.x * tx, vise.y * ty, -1); B.Vector3.TransformNormalToRef(_w, camM, _r); _r.normalize(); const k = Math.max(0.5, (-2.95 - cam.position.z) / Math.min(-0.25, _r.z)); but.set(cam.position.x + _r.x * k, cam.position.y + _r.y * k, cam.position.z + _r.z * k).subtractInPlace(main).normalize(); } else but.copyFrom(DEBOUT);
     { const q = Tj - L.te, e = q > 0.75 ? 0 : q < 0.09 ? q / 0.09 : 1 - doux((q - 0.22) / 0.45); main.z -= 0.30 * e; } }
   // galop et poids : la pointe balance
@@ -163,21 +166,21 @@ const ENC = [V(0, 1.42, -0.72), V(0, 1.90, -1.16), V(0, 1.68, -1.62), V(0, 1.22,
 function zoneRival(p) { // p dans le repère de sa selle ; renvoie [zone, centrage]
   const q = riv.ch.q, e = riv.ch.eg, n = riv.ch.en; { const x = p.x - e.x, y = p.y - e.y, z = p.z - e.z, d = x * n.x + y * n.y + z * n.z; if (Math.abs(d) < 0.11) { const X = riv.ch.ex, Y = riv.ch.ey, r = Math.hypot((x - n.x * d) / 0.27, (y - n.y * d) / 0.33), k = riv.ch.perdu.ecu; if (r < 1 && (!k || (k === 1 && fissure(x * X.x + y * X.y + z * X.z, x * Y.x + y * Y.y + z * Y.z) > 0))) return ['ecu', 1 - 0.45 * Math.pow(r, 1.6)]; } }
   let d = B.Vector3.Distance(p, q.H); if (d < 0.165) return ['heaume', 1 - 0.3 * d / 0.165]; if (dSeg(p, q.P, q.C) < 0.205) return ['torse', 1]; if (Math.min(dSeg(p, q.SL, q.EL), dSeg(p, q.EL, q.WL), dSeg(p, q.SR, q.ER), dSeg(p, q.ER, q.WR)) < 0.09) return ['bras', 1]; if (Math.min(dSeg(p, q.HL, q.KL), dSeg(p, q.HR, q.KR)) < 0.10) return ['jambe', 1];
-  if (dSeg(p, ENC[0], ENC[1]) < 0.14 || dSeg(p, ENC[1], ENC[2]) < 0.10 || dSeg(p, ENC[3], ENC[4]) < 0.32) return ['cheval', 1]; return null;
+  if (dSeg(p, ENC[0], ENC[1]) < 0.115 || dSeg(p, ENC[1], ENC[2]) < 0.10 || dSeg(p, ENC[3], ENC[4]) < 0.32) return ['cheval', 1]; return null;
 }
 const POIDS = { ecu: 0.80, heaume: 1.25, torse: 1.3, bras: 0.5, jambe: 0.4 };
 const MOTS = { ecu: ['En plein écu', 'Sur l’écu, trop au bord'], heaume: ['Au heaume !', 'Au heaume'], torse: ['En pleine poitrine', 'Au buste'], bras: ['Touché au bras', 'Touché au bras'], jambe: ['Touché à la cuisse', 'Touché à la cuisse'] };
 const _i = new B.Matrix(), pa = V(), pb = V(), pc = V();
 function frapper() { // ma pointe balaie la distance parcourue depuis l'image précédente
   if (L.touche || lance.brisee) return; const vrel = v + (riv ? riv.v : 0), al = Math.max(0, -L.dir.z);
-  if (mode === 'quintaine') { const e = quint.ecu.position, ex = COULOIR + e.x, ey = 2.36 + e.y, ez = monde.position.z + quint.racine.position.z + e.z + 0.2, z0 = L.zp === undefined ? 9 : L.zp, z1 = L.tip.z - ez; L.zp = z1; if (z0 > 0 && z1 <= 0) { const r = Math.hypot((L.tip.x - ex) / 0.34, (L.tip.y - ey) / 0.41); L.touche = true; if (r < 1) { const c = 1 - 0.45 * Math.pow(r, 1.6), f = clamp(v / V1) * al / 0.86 * c * L.calme * (L.deux === 2 ? 1 : 0.4) * estoc()[0]; const es = estoc()[1]; quint.frapper(f); impact(f, 'ecu', c, L.tip); dernier = { f, t: f > 1.05 ? 'Coup de maître' : c < 0.75 ? 'Trop au bord' : L.calme < 0.8 ? 'La pointe a bougé' : 'Bien frappé', x: f > 1.05 ? 'Au centre, sans trembler, et l’estoc au bon moment. Tu es prêt pour la lice.' : c < 0.75 ? 'Le bord de l’écu dévie la lance. Vise la croix.' : L.calme < 0.8 ? 'Place la pointe tôt, puis ne corrige plus.' : es === 0 ? 'Il manque l’estoc. Pousse les deux mains vers l’avant quand le cercle se referme sur le repère.' : es > 1 ? 'Ton estoc est parti trop tôt. Attends que les deux cercles se touchent.' : 'Encore un peu plus au centre et tu feras tomber n’importe qui.' }; } else { dernier = { t: 'Dans le vide', x: L.tip.x > ex ? 'Ta pointe est passée à droite de l’écu. Croise davantage la lance vers la gauche.' : L.tip.y > ey + 0.3 ? 'Ta pointe est passée au-dessus.' : L.tip.y < ey - 0.3 ? 'Ta pointe est passée en dessous. Elle pèse, soutiens-la.' : 'Ta pointe est passée à gauche de l’écu.' }; dire('Dans le vide'); } } return; }
+  if (mode === 'quintaine') { const e = quint.ecu.position, ex = COULOIR + e.x, ey = 2.36 + e.y, ez = monde.position.z + quint.racine.position.z + e.z + 0.2, z0 = L.zp === undefined ? 9 : L.zp, z1 = L.tip.z - ez; L.zp = z1; if (z0 > 0 && z1 <= 0) { const r = Math.hypot((L.tip.x - ex) / 0.34, (L.tip.y - ey) / 0.41); L.touche = true; if (r < 1) { const c = 1 - 0.45 * Math.pow(r, 1.6), f = clamp(v / V1) * al / 0.86 * c * L.calme * (L.deux === 2 ? 1 : 0.4) * estoc()[0]; const es = estoc()[1]; quint.frapper(f); impact(f, 'ecu', c, L.tip); dernier = { f, t: f > 1.05 ? 'Coup de maître' : c < 0.75 ? 'Trop au bord' : L.calme < 0.8 ? 'La pointe a bougé' : 'Bien frappé', x: f > 1.05 ? 'Au centre, sans trembler, et l’estoc au bon moment. Tu es prêt pour la lice.' : c < 0.75 ? 'Le bord de l’écu dévie la lance. Vise la croix.' : L.calme < 0.8 ? 'Place la pointe tôt, puis ne corrige plus.' : es === 0 ? 'Il manque l’estoc. ' + GESTE() + ' quand le cercle se referme sur le repère.' : es > 1 ? 'Ton estoc est parti trop tôt. Attends que les deux cercles se touchent.' : 'Encore un peu plus au centre et tu feras tomber n’importe qui.' }; } else { dernier = { t: 'Dans le vide', x: L.tip.x > ex ? 'Ta pointe est passée à droite de l’écu. Croise davantage la lance vers la gauche.' : L.tip.y > ey + 0.3 ? 'Ta pointe est passée au-dessus.' : L.tip.y < ey - 0.3 ? 'Ta pointe est passée en dessous. Elle pèse, soutiens-la.' : 'Ta pointe est passée à gauche de l’écu.' }; dire('Dans le vide'); } } return; }
   riv.c.selle.computeWorldMatrix(true).invertToRef(_i); const W = rig.computeWorldMatrix(true); B.Vector3.TransformCoordinatesToRef(L.tip, W, pa); B.Vector3.TransformCoordinatesToRef(pa, _i, pa); if (!L.lp) { L.lp = pa.clone(); return; } const N = 14; let hit = null;
   if (pa.z < 0.6 && L.lp.z > -3 || true) for (let i = 1; i <= N && !hit; i++) { B.Vector3.LerpToRef(L.lp, pa, i / N, pb); if (Math.abs(pb.z) < 2.4) hit = zoneRival(pb); } if (L.lp.z < -0.30 && pa.z >= -0.30) L.passe = L.tip.clone(); L.lp.copyFrom(pa); if (!hit || riv.vaincu) return;
   L.touche = true; const [z, c] = hit; if (z === 'cheval') { riv.tenue = Math.min(riv.max, riv.tenue + 0.3); lance.briser(); eclater(L.tip, L.dir, -v); son.choc(L.tip, 0.6); vibrerTout(0.6, 90); foule.but = 0; dernier = { t: 'Coup bas', x: 'Tu as touché le cheval. La foule gronde et ton adversaire se remet en selle. Lève la pointe ou croise davantage.' }; dire('Coup bas', 'le cheval est sacré'); return; }
   const [ke, es] = estoc(), decouvert = z === 'torse' && (riv.garde !== 'neutre' || riv.ch.perdu.ecu === 2) ? 1.12 : 1, f = clamp(vrel / (V1 + riv.A.v), 0, 1.1) * al / 0.86 * c * L.calme * (L.deux === 2 ? 1 : 0.4) * POIDS[z] * ke * decouvert; if (f < 0.22) { son.fer(L.tip, 0.8); vibrerTout(0.4, 50); dire('La lance glisse'); dernier = { t: 'La lance glisse', x: 'Un coup de côté ne pousse personne. Vise le centre, pointe droite et stable.' }; return; }
   riv.tenue -= z === 'heaume' ? f * 0.5 : f; riv.ch.vr += 7 * f; film.choc = Tj; const arrache = z === 'heaume' && decoiffer(f), trace = z === 'heaume' ? '' : f > 0.45 ? abimer(z, f) : ''; impact(f, z, c, L.tip); const net = c > 0.76, nom = riv.A.nom;
   if (!arrache && riv.tenue <= 0) riv.vaincu = 'chute'; else if (arrache) riv.vaincu = 'heaume';
-  dernier = { t: MOTS[z][net ? 0 : 1], x: (z === 'heaume' ? 'Son cimier a volé et son heaume ne tient plus qu’à une sangle.' : trace || (f < 0.45 ? 'Le coup manque de force.' : '')) + (es ? DITS[es] : ' Il manquait l’estoc, pousse les deux mains juste avant le choc.') + (riv.tenue / riv.max < 0.35 ? ` ${nom} ne tient plus que par les étriers.` : '') };
+  dernier = { t: MOTS[z][net ? 0 : 1], x: (z === 'heaume' ? 'Son cimier a volé et son heaume ne tient plus qu’à une sangle.' : trace || (f < 0.45 ? 'Le coup manque de force.' : '')) + (es ? DITS[es] : ' Il manquait l’estoc. ' + GESTE() + ' juste avant le choc.') + (riv.tenue / riv.max < 0.35 ? ` ${nom} ne tient plus que par les étriers.` : '') };
   if (riv.vaincu) { tp = 0; lentBut = lent = 0.16; foule.but = 1; vu = true; setTimeout(() => son.victoire(), 700); if (arrache) dire('Heaume arraché !', `${nom} reconnaît sa défaite`, 2.6); else { const p = V(hasard(-0.9, -0.3), 1.7 + Math.min(1.2, f), -(riv.v + 2.2 + 2.6 * Math.min(1.2, f))); riv.ch.tomber(V(0, 0.4, riv.v), p); riv.l.racine.setEnabled(false); volerBout(riv.l, 1); dire('Désarçonné !', `${nom} vide les étriers`, 2.6); } } else dire(MOTS[z][net ? 0 : 1], es === 1 ? 'estoc parfait' : '');
 }
 function impact(f, z, c, p) { if (f > 0.24) { lance.briser(); eclater(p, L.dir, -v * 0.4); volerBout(lance, -v * 0.3); } son.choc(p, clamp(0.5 + f * 0.6, 0, 1.2), z === 'heaume' || z === 'bras'); vibrerTout(1, 130 + 120 * f); foule.but = clamp(0.5 + f * 0.6); L.w.x += 1.4 * f; L.w.y += 1.8 * f; if (!xrOn) secousse = 0.5 + f * 0.6; lent = Math.min(lent, 0.25); }

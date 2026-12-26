@@ -14,10 +14,13 @@ Duel à cheval à la lance en réalité virtuelle (Meta Quest), ou à jouer sur 
 
 En VR : serrer les deux manettes sur la lance pour partir, A ou X pour se recentrer, B ou Y pour la pause.
 
+Sur téléphone : un doigt posé pour viser, on le lâche pour l'estoc. L'esquive se fait au bouton ou en penchant le téléphone (réglages). Le jeu s'installe sur l'écran d'accueil.
+
 ## Fichiers
 
 - `index.html` : le jeu complet, en une seule page (c'est elle qui est en ligne)
 - `version.json` : numéro de version
+- `manifest.webmanifest`, `icone-*.png` : installation sur l'écran d'accueil
 - `source/` : le code d'origine, rangé par parties
 - `construire.py` : fabrique `index.html` et `version.json` à partir de `source/` (`python3 construire.py`)
 
