@@ -23,7 +23,8 @@ Sur téléphone : le pouce droit vise et se relâche pour l'estoc, le pouce gauc
 - `index.html` : le jeu complet, en une seule page (c'est elle qui est en ligne)
 - `version.json` : numéro de version
 - `manifest.webmanifest`, `icone-*.png` : installation sur l'écran d'accueil
+- `sons/` : foule, ovation et chute en armure, créés avec ElevenLabs (elevenlabs.io), offre gratuite, usage non commercial
 - `source/` : le code d'origine, rangé par parties
 - `construire.py` : fabrique `index.html` et `version.json` à partir de `source/` (`python3 construire.py`)
 
-Aucun modèle ni image à charger, tout est calculé par le jeu. Moteur 3D Babylon.js chargé depuis jsDelivr, polices Grenze et Grenze Gotisch (SIL OFL) depuis Google Fonts.
+Aucun modèle ni image à charger, tout est calculé par le jeu, sauf les sons du dossier `sons/`. Moteur 3D Babylon.js chargé depuis jsDelivr, polices Grenze et Grenze Gotisch (SIL OFL) depuis Google Fonts.
