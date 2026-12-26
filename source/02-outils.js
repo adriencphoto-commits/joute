@@ -19,8 +19,7 @@ const scene = new B.Scene(engine);
 scene.useRightHandedSystem = true; scene.skipPointerMovePicking = true; scene.autoClear = true;
 const lin = h => B.Color3.FromHexString(h).toLinearSpace();
 const HORIZON = [0.86, 0.72, 0.55]; // brume dorée de fin de journée
-scene.clearColor = new B.Color4(...HORIZON, 1);
-scene.fogMode = B.Scene.FOGMODE_EXP2; scene.fogDensity = 0.0034; scene.fogColor = new B.Color3(0.80, 0.69, 0.56);
+scene.fogMode = B.Scene.FOGMODE_EXP2;
 const SOLEIL = V(0.58, 0.55, 0.52).normalize(); // dans le dos, à droite : l’adversaire est en pleine lumière
 const cam = new B.TargetCamera('cam', V(0, 2.45, 0), scene); cam.minZ = 0.05; cam.maxZ = 900; cam.fov = 0.95; cam.rotationQuaternion = null;
 

@@ -5,7 +5,11 @@ Duel à cheval à la lance en réalité virtuelle (Meta Quest), ou à jouer sur 
 **Jouer : https://adriencphoto-commits.github.io/joute/**
 
 - La lance se tient à deux mains : la main arrière porte, la main avant dirige la pointe
-- Cinq chevaliers à désarçonner l'un après l'autre, chacun avec son style
+- L'estoc : pousser les deux mains juste avant le choc, quand le cercle se referme sur le repère
+- L'adversaire change de garde : son écu protège une zone et en découvre une autre
+- L'armure s'abîme : écu fendu puis brisé, épaulière, cimier, heaume arraché
+- Cinq duels, chacun avec sa difficulté (lance de chêne, cheval nerveux, soleil de face, finale de nuit)
+- Après une victoire, la scène du coup se rejoue en miniature, à prendre en main et à rembobiner
 - Une quintaine pour s'entraîner
 
 En VR : serrer les deux manettes sur la lance pour partir, A ou X pour se recentrer, B ou Y pour la pause.

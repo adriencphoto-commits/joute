@@ -1,30 +1,41 @@
 /* ============================================================
    CIEL, LUMIÈRE, MATIÈRES
    ============================================================ */
-function ciel(x, y, z, nuages) { // couleur du ciel dans une direction
-  const s = Math.max(0, x * SOLEIL.x + y * SOLEIL.y + z * SOLEIL.z), h = clamp(y), k = Math.pow(h, 0.55);
-  let r = mix(HORIZON[0], 0.30, k), g = mix(HORIZON[1], 0.47, k), b = mix(HORIZON[2], 0.68, k);
-  if (nuages && y > 0.01) { const q = 1 / (y + 0.13), n = fbm(x * q * 2.1 + 40, z * q * 2.1 + 40, 128, 5), c = doux((n - 0.50) / 0.20) * doux(y / 0.10), o = doux((n - 0.60) / 0.22); r = mix(r, mix(1.0, 0.74, o), c * 0.9); g = mix(g, mix(0.93, 0.66, o), c * 0.9); b = mix(b, mix(0.82, 0.63, o), c * 0.9); }
-  const l = Math.pow(s, 8) * 0.28 + Math.pow(s, 90) * 0.5; return [r + l, g + l * 0.82, b + l * 0.55, s];
+/* une ambiance par duel : h horizon, z zénith, nu nuages clairs et sombres, sol direction de la lumière */
+const AMB = {
+  jour: { h: HORIZON, z: [0.30, 0.47, 0.68], nu: [[1, 0.93, 0.82], [0.74, 0.66, 0.63]], couv: 0.50, sol: SOLEIL, sc: [1, 0.84, 0.62], si: 4.1, fog: [0.80, 0.69, 0.56], fd: 0.0034, exp: 1.18, env: 0.95, halo: 1 },
+  orage: { h: [0.52, 0.53, 0.52], z: [0.17, 0.21, 0.27], nu: [[0.60, 0.62, 0.64], [0.20, 0.22, 0.26]], couv: 0.38, sol: SOLEIL, sc: [0.80, 0.88, 1], si: 1.7, fog: [0.36, 0.38, 0.39], fd: 0.0060, exp: 1.12, env: 0.85, halo: 0.12 },
+  rasant: { h: [1, 0.70, 0.38], z: [0.36, 0.42, 0.62], nu: [[1, 0.78, 0.50], [0.78, 0.42, 0.38]], couv: 0.52, sol: V(-0.13, 0.17, -0.97).normalize(), sc: [1, 0.62, 0.32], si: 4.4, fog: [0.92, 0.56, 0.28], fd: 0.0052, exp: 1.12, env: 0.72, halo: 2.4 },
+  nuit: { h: [0.13, 0.14, 0.22], z: [0.020, 0.032, 0.085], nu: [[0.17, 0.19, 0.27], [0.07, 0.08, 0.13]], couv: 0.56, sol: V(0.45, 0.62, 0.42).normalize(), sc: [0.62, 0.72, 1], si: 1.7, fog: [0.030, 0.036, 0.066], fd: 0.0058, exp: 1.5, env: 1.35, halo: 0.05, nuit: 1 },
+};
+function ciel(x, y, z, n, A) { // couleur du ciel dans une direction ; n : densité de nuage
+  const S = A.sol, H = A.h, s = Math.max(0, x * S.x + y * S.y + z * S.z), k = Math.pow(clamp(y), 0.55); let r = mix(H[0], A.z[0], k), g = mix(H[1], A.z[1], k), b = mix(H[2], A.z[2], k);
+  if (n >= 0 && y > 0.01) { const c = doux((n - A.couv) / 0.20) * doux(y / 0.10) * 0.9, o = doux((n - A.couv - 0.10) / 0.22), [p, q] = A.nu; r = mix(r, mix(p[0], q[0], o), c); g = mix(g, mix(p[1], q[1], o), c); b = mix(b, mix(p[2], q[2], o), c); }
+  const l = (Math.pow(s, 8) * 0.28 + Math.pow(s, 90) * 0.5) * A.halo; return [r + l, g + l * 0.82, b + l * 0.55];
 }
-{ // reflets : même ciel, sol sableux
-  const S = 64, F = [(u, v) => [1, -v, -u], (u, v) => [-1, -v, u], (u, v) => [u, 1, v], (u, v) => [u, -1, -v], (u, v) => [u, -v, 1], (u, v) => [-u, -v, -1]], faces = F.map(f => {
-    const d = new Uint8Array(S * S * 4); for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { let [x, y, z] = f((i + 0.5) / S * 2 - 1, (j + 0.5) / S * 2 - 1); const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l; let c = ciel(x, y, z, false); if (y < 0.05) { const t = doux((0.05 - y) / 0.10), q = 0.30 - 0.1 * y; c = [mix(c[0], q * 1.15, t), mix(c[1], q * 0.92, t), mix(c[2], q * 0.66, t)]; } const o = (j * S + i) * 4; for (let q = 0; q < 3; q++) d[o + q] = clamp(c[q]) * 255; d[o + 3] = 255; } return d;
+function reflets(A) { // reflets : même ciel, sol sableux, flambeaux la nuit
+  const S = 64, F = [(u, v) => [1, -v, -u], (u, v) => [-1, -v, u], (u, v) => [u, 1, v], (u, v) => [u, -1, -v], (u, v) => [u, -v, 1], (u, v) => [-u, -v, -1]], K = B.Constants, so = A.nuit ? 0.22 : A === AMB.orage ? 0.55 : 1, faces = F.map(f => {
+    const d = new Uint8Array(S * S * 4); for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { let [x, y, z] = f((i + 0.5) / S * 2 - 1, (j + 0.5) / S * 2 - 1); const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l; const c = ciel(x, y, z, -1, A); if (y < 0.05) { const t = doux((0.05 - y) / 0.10), q = (0.30 - 0.1 * y) * so; c[0] = mix(c[0], q * 1.15, t); c[1] = mix(c[1], q * 0.92, t); c[2] = mix(c[2], q * 0.66, t); }
+      if (A.nuit) { const a = Math.atan2(x, z), e = Math.exp(-((y - 0.10) * (y - 0.10)) / 0.030) * (0.22 + 0.9 * Math.pow(Math.max(0, Math.cos(a * 5)), 6)) * (0.35 + 0.65 * Math.abs(x)); c[0] += 1.05 * e; c[1] += 0.52 * e; c[2] += 0.17 * e; }
+      const o = (j * S + i) * 4; for (let q = 0; q < 3; q++) d[o + q] = clamp(c[q]) * 255; d[o + 3] = 255; } return d;
   });
-  const K = B.Constants, t = new B.RawCubeTexture(scene, faces, S, K.TEXTUREFORMAT_RGBA, K.TEXTURETYPE_UNSIGNED_BYTE, true, false, B.Texture.TRILINEAR_SAMPLINGMODE); t.gammaSpace = true;
-  t.sphericalPolynomial = B.CubeMapToSphericalPolynomialTools.ConvertCubeMapToSphericalPolynomial({ size: S, right: faces[0], left: faces[1], up: faces[2], down: faces[3], front: faces[4], back: faces[5], format: K.TEXTUREFORMAT_RGBA, type: K.TEXTURETYPE_UNSIGNED_BYTE, gammaSpace: true });
-  scene.environmentTexture = t; scene.environmentIntensity = 0.95;
-  const ip = scene.imageProcessingConfiguration; ip.toneMappingEnabled = true; ip.toneMappingType = 1; ip.exposure = 1.18; ip.contrast = 1.22;
+  const t = new B.RawCubeTexture(scene, faces, S, K.TEXTUREFORMAT_RGBA, K.TEXTURETYPE_UNSIGNED_BYTE, true, false, B.Texture.TRILINEAR_SAMPLINGMODE); t.gammaSpace = true;
+  t.sphericalPolynomial = B.CubeMapToSphericalPolynomialTools.ConvertCubeMapToSphericalPolynomial({ size: S, right: faces[0], left: faces[1], up: faces[2], down: faces[3], front: faces[4], back: faces[5], format: K.TEXTUREFORMAT_RGBA, type: K.TEXTURETYPE_UNSIGNED_BYTE, gammaSpace: true }); return t;
 }
-const voute = B.MeshBuilder.CreateSphere('ciel', { diameter: 1200, segments: 24, sideOrientation: B.Mesh.BACKSIDE }, scene); voute.parent = rig; voute.infiniteDistance = false;
+{ const ip = scene.imageProcessingConfiguration; ip.toneMappingEnabled = true; ip.toneMappingType = 1; ip.contrast = 1.22; }
+const voute = B.MeshBuilder.CreateSphere('ciel', { diameter: 1200, segments: 24, sideOrientation: B.Mesh.BACKSIDE }, scene); voute.parent = rig;
+const CW = 1024, CH = 512, nuees = new Float32Array(CW * CH), voutT = tex('ciel', CW, CH, () => { }); // les nuages sont calculés une fois, seules les couleurs changent
 {
-  const W = 1024, H = 512, t = tex('ciel', W, H, g => { const d = g.createImageData(W, H); // projection : u = azimut, v = hauteur
-    for (let j = 0, i = 0; j < H; j++) { const y = Math.sin((1 - j / H) * PI / 2 * 1.02 - 0.03), q = Math.sqrt(Math.max(0, 1 - y * y)); for (let k = 0; k < W; k++, i += 4) { const a = k / W * TAU, c = ciel(Math.cos(a) * q, y, Math.sin(a) * q, true); d.data[i] = clamp(c[0]) * 255; d.data[i + 1] = clamp(c[1]) * 255; d.data[i + 2] = clamp(c[2]) * 255; d.data[i + 3] = 255; } } g.putImageData(d, 0, 0); });
-  const P = voute.getVerticesData('position'), U = [], I = voute.getIndices(); for (let i = 0; i < P.length; i += 3) { const l = Math.hypot(P[i], P[i + 1], P[i + 2]), y = P[i + 1] / l; let a = Math.atan2(P[i + 2], P[i]) / TAU; if (a < 0) a += 1; U.push(a, clamp(Math.asin(clamp(y, -1, 1)) / (PI / 2) * 0.985 + 0.012, 0.004, 1)); }
-  voute.convertToFlatShadedMesh(); { const p = voute.getVerticesData('position'), u = []; for (let i = 0; i < p.length; i += 9) { const az = [0, 3, 6].map(q => { const v = Math.atan2(p[i + q + 2], p[i + q]) / TAU; return v < 0 ? v + 1 : v; }), mx = Math.max(...az); [0, 3, 6].forEach((q, n) => { const y = p[i + q + 1] / 600; u.push(az[n] < mx - 0.5 ? az[n] + 1 : az[n], clamp(Math.asin(clamp(y, -1, 1)) / (PI / 2) * 0.985 + 0.012, 0.004, 1)); }); } voute.setVerticesData('uv', u); }
-  t.wrapU = 1; t.wrapV = 0; const m = new B.StandardMaterial('ciel', scene); m.disableLighting = true; m.emissiveTexture = t; m.fogEnabled = false; m.backFaceCulling = false; m.disableDepthWrite = true; m.imageProcessingConfiguration = new B.ImageProcessingConfiguration(); voute.material = m; voute.isPickable = false;
+  for (let j = 0, i = 0; j < CH; j++) { const y = Math.sin((1 - j / CH) * PI / 2 * 1.02 - 0.03), q = Math.sqrt(Math.max(0, 1 - y * y)), e = 1 / (y + 0.13); for (let k = 0; k < CW; k++, i++) { const a = k / CW * TAU; nuees[i] = y > 0.01 ? fbm(Math.cos(a) * q * e * 2.1 + 40, Math.sin(a) * q * e * 2.1 + 40, 128, 5) : 0; } }
+  voute.convertToFlatShadedMesh(); const p = voute.getVerticesData('position'), u = []; for (let i = 0; i < p.length; i += 9) { const az = [0, 3, 6].map(q => { const v = Math.atan2(p[i + q + 2], p[i + q]) / TAU; return v < 0 ? v + 1 : v; }), mx = Math.max(...az); [0, 3, 6].forEach((q, n) => { const y = p[i + q + 1] / 600; u.push(az[n] < mx - 0.5 ? az[n] + 1 : az[n], clamp(Math.asin(clamp(y, -1, 1)) / (PI / 2) * 0.985 + 0.012, 0.004, 1)); }); } voute.setVerticesData('uv', u);
+  voutT.wrapU = 1; voutT.wrapV = 0; const m = new B.StandardMaterial('ciel', scene); m.disableLighting = true; m.emissiveTexture = voutT; m.fogEnabled = false; m.backFaceCulling = false; m.disableDepthWrite = true; m.imageProcessingConfiguration = new B.ImageProcessingConfiguration(); voute.material = m; voute.isPickable = false;
 }
-const sun = new B.DirectionalLight('soleil', SOLEIL.scale(-1), scene); sun.parent = rig; sun.diffuse = new B.Color3(1, 0.84, 0.62); sun.intensity = 4.1; sun.position = SOLEIL.scale(30);
+function peindreCiel(A) {
+  const g = voutT.getContext(), d = g.createImageData(CW, CH); for (let j = 0, i = 0; j < CH; j++) { const y = Math.sin((1 - j / CH) * PI / 2 * 1.02 - 0.03), q = Math.sqrt(Math.max(0, 1 - y * y)); for (let k = 0; k < CW; k++, i++) { const a = k / CW * TAU, c = ciel(Math.cos(a) * q, y, Math.sin(a) * q, nuees[i], A), o = i * 4; d.data[o] = clamp(c[0]) * 255; d.data[o + 1] = clamp(c[1]) * 255; d.data[o + 2] = clamp(c[2]) * 255; d.data[o + 3] = 255; } } g.putImageData(d, 0, 0);
+  if (A.nuit) { for (let i = 0; i < 700; i++) { const x = hasard(0, CW), y = hasard(0, CH * 0.88), n = nuees[(y | 0) * CW + (x | 0)]; if (n > A.couv - 0.02) continue; g.fillStyle = `rgba(235,240,255,${hasard(0.25, 0.95)})`; const r = Math.random() < 0.08 ? 1.5 : 0.8; g.fillRect(x, y, r / Math.max(0.35, Math.cos((1 - y / CH) * PI / 2)), r); } const L = V(-0.42, 0.40, -0.82).normalize(), x = (Math.atan2(L.z, L.x) / TAU + 1) % 1 * CW, y = (1 - Math.asin(L.y) / (PI / 2)) * CH, w = 1 / Math.sqrt(1 - L.y * L.y); g.save(); g.translate(x, y); g.scale(w * 0.62, 1.25); const h = g.createRadialGradient(0, 0, 4, 0, 0, 40); h.addColorStop(0, 'rgba(210,222,255,.5)'); h.addColorStop(1, 'rgba(210,222,255,0)'); g.fillStyle = h; g.fillRect(-40, -40, 80, 80); g.fillStyle = '#f4f1e2'; g.beginPath(); g.arc(0, 0, 6.5, 0, TAU); g.fill(); g.restore(); }
+  voutT.update();
+}
+const sun = new B.DirectionalLight('soleil', SOLEIL.scale(-1), scene); sun.parent = rig; sun.position = SOLEIL.scale(30);
 sun.autoUpdateExtends = false; sun.autoCalcShadowZBounds = false; sun.orthoLeft = -9; sun.orthoRight = 9; sun.orthoTop = 9; sun.orthoBottom = -9; sun.shadowMinZ = 5; sun.shadowMaxZ = 70;
 const ombre = new B.ShadowGenerator(TACTILE ? 1024 : 1536, sun); ombre.usePercentageCloserFiltering = true; ombre.filteringQuality = 1; ombre.bias = 0.004; ombre.normalBias = 0.02; ombre.darkness = 0.12;
 const porte = m => { ombre.addShadowCaster(m, false); return m; };

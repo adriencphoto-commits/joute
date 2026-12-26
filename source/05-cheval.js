@@ -154,6 +154,7 @@ class Cheval {
     this.t += dt; this.v = v; this.g = vers(this.g, clamp(v / 6.5), 4, dt); const g = this.g, f = v < 0.05 ? 0 : 0.9 + v * 0.125; this.ph = (this.ph + f * dt) % 1;
     const w = this.ph * TAU, D = this.discret, tt = this.t, n = this.n, hv = Math.sin(w + 0.4) * 0.065 * g * D, tg = Math.sin(w + 1.9) * 0.070 * g * D; this.corps.position.y = hv - 0.045 * g * (0.5 + 0.5 * D) + Math.sin(tt * 1.6) * 0.003; this.corps.rotation.x = tg;
     const rx = (o, a) => B.Quaternion.RotationAxisToRef(AX0, a, o.rotationQuaternion); rx(n.cou1, -0.17 * g - tg * 0.9 + Math.sin(w + 0.4) * 0.07 * g + Math.sin(tt * 0.7) * 0.025 * (1 - g)); rx(n.cou2, -0.10 * g - tg * 0.5 + Math.sin(w + 0.1) * 0.05 * g + Math.sin(tt * 0.9 + 1) * 0.03 * (1 - g)); rx(n.tete, -PENTE + 0.52 * g + Math.sin(w + 1.6) * 0.07 * g + Math.sin(tt * 0.8 + 2) * 0.05 * (1 - g));
+    if (this.sursaut > 0) { this.sursaut = Math.max(0, this.sursaut - dt * 1.8); const e = Math.sin(this.sursaut * PI); rx(n.cou1, 0.16 * e - 0.17 * g); rx(n.tete, -PENTE + 0.52 * g + 0.35 * e * Math.sin(this.sursaut * 14)); }
     for (const s of [-1, 1]) this['or' + s].rotation.set(0.10 + 0.55 * g + (Math.sin(tt * 1.9 + s * 2) > 0.93 ? 0.35 : 0), s * -0.35, -s * 0.24);
     let av = 0, ar = 0; const c = Math.cos(tg), s = Math.sin(tg), by = this.corps.position.y;
     for (const [cote, avant, dec] of JAMBES) {
