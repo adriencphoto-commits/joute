@@ -2,6 +2,9 @@
    LES CHEVALIERS et leurs armes (toutes inventées)
    ============================================================ */
 const MOI = { nom: 'Toi', c: ['#a3202c', '#f0e2c0'], m: 'pal', f: 'soleil', cimier: 'plume', robe: { c: '#7a4524', j: '#1d1512', crin: '#3b2a20' } };
+/* les armes d'un joueur, tirées de sa couleur et de son couvre-chef */
+const ARMES = [['pal', 'soleil'], ['bande', 'cornes'], ['chevron', 'etoile'], ['onde', 'croissant'], ['croix', 'tour'], ['losange', 'main']], ROBES = [{ c: '#7a4524', j: '#1d1512', crin: '#3b2a20' }, { c: '#241d1b', crin: '#15100f' }, { c: '#8d8c8b', j: '#4a4847', crin: '#cfcac2', p: 1 }, { c: '#9a5a2c', crin: '#d9b27a', b: 0.40, liste: 1 }, { c: '#cda565', crin: '#f3ead6', b: 0.36, liste: 1, nez: '#7d5a4a' }, { c: '#5a3422', j: '#15100e', crin: '#0f0b0a', b: 0.24, cote: -1 }];
+const blason = q => ({ nom: q.nom, dit: '', c: [Id.hex(q), q.c === 2 ? '#231c19' : '#f0e2c0'], m: ARMES[q.c][0], f: ARMES[q.c][1], cimier: q.h, chef: q, robe: ROBES[q.c], gardes: ['neutre'], tenue: 1.5, v: 7.6, ecart: 0, tete: 0, coup: 1 });
 const RIVAUX = [
   { nom: 'Guilhem', dit: 'l’écuyer', aide: 'Il baisse sa garde ou l’ouvre bien trop tôt. Regarde son écu, puis vise ce qu’il découvre.', c: ['#2f6d4c', '#efe4c8'], m: 'chevron', f: 'etoile', cimier: 'plume', robe: { c: '#9a5a2c', crin: '#d9b27a', b: 0.40, liste: 1 }, barde: 0, amb: 'jour', gardes: ['basse', 'ouverte'], tenue: 0.70, v: 6.4, ecart: 0.20, tete: 0, coup: 0.7 },
   { nom: 'Aliénor', dit: 'la Couleuvre', aide: 'Elle se couche sur le côté au dernier moment. Attends qu’elle bouge, puis corrige.', c: ['#d8a024', '#231c19'], m: 'onde', f: 'croissant', cimier: 'aigrette', robe: { c: '#241d1b', crin: '#15100f' }, amb: 'jour', lourd: 1, cond: 'Ta lance est en chêne, elle pèse. Place-la tôt.', gardes: ['neutre', 'ouverte', 'haute'], tenue: 0.85, v: 7.4, ecart: 0.11, tete: 0.1, coup: 0.75, esquive: 0.24 },
