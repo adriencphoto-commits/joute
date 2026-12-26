@@ -65,7 +65,7 @@ let enPause = false;
 /* le menu du casque, commun aux jeux Ludaro : bouton « Menu », ou B ou Y */
 const pausable = () => etat === 'jeu' && ['arme', 'sonne', 'charge', 'passe'].includes(phase), cartePause = () => !!courante && (courante.t === 'Pause' || courante.t === 'Duel en ligne'), rMonde = { ro: V(), rd: V() };
 const casque = MenuCasque({
-  scene, mains: () => mains, tete: () => xr.baseExperience.camera, pulse: vibrer, tic: () => son.clic(), sortie: 'Quitter la VR', quitter: () => xr.baseExperience.exitXRAsync(), panneau: [],
+  scene, mains: () => mains, tete: () => xr.baseExperience.camera, pulse: vibrer, tic: () => son.clic(), sortie: 'Quitter la VR', groupe: 1, quitter: () => xr.baseExperience.exitXRAsync(), panneau: [],
   theme: { fond: C.gueules, fond2: C.sombre, texte: C.os, doux: C.doux, filet: 'rgba(243,230,198,.4)', fort: C.os, surFort: C.encre, rayon: '#f3e6c6', police: TEXTE, affiche: TITRE, graisse: 700, rond: 0 },
   monde: h => { const W = rig.getWorldMatrix(); B.Vector3.TransformCoordinatesToRef(h.ro, W, rMonde.ro); B.Vector3.TransformNormalToRef(h.rd, W, rMonde.rd); return rMonde; },
   pret: () => xrOn && !recaler && !noir.fn, discret: () => phase === 'charge', enJeu: () => pausable() && !enPause && !cartePause(), pause, auto: () => pausable() && cartePause(),
