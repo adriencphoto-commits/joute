@@ -803,7 +803,7 @@ class Voice {
   quit() { this.cut(); if (this.stream) for (const t of this.stream.getTracks()) t.stop(); this.stream = null; this.mic = false; this.err = ''; }
 }
 
-const VERSION = +'202612261146' || 1;
+const VERSION = +'202612261148' || 1;
 /* ============================================================
    À DEUX EN LIGNE : liaison directe entre navigateurs (WebRTC).
    PeerJS ne sert qu'à se trouver avec un code à six chiffres.
@@ -891,6 +891,101 @@ class Net {
   rapide(c, mien) { const f = this.f = c.peerConnection.createDataChannel('direct', { negotiated: true, id: 77, ordered: false, maxRetransmits: 0 }); f.binaryType = 'arraybuffer'; f.onmessage = e => { if (!mien() || !(e.data instanceof ArrayBuffer) || e.data.byteLength < 8 || e.data.byteLength > 400 || e.data.byteLength % 4) return; const p = new Float32Array(e.data); if (!p.every(Number.isFinite) || p[0] <= this.rseq) return; this.rseq = p[0]; this.geste = p; this.gesteT = this.last = performance.now(); }; }
   montrer(L) { const f = this.f; if (!this.on || !f || f.readyState !== 'open' || f.bufferedAmount > 20000) return; const p = new Float32Array(L.length + 1); p[0] = ++this.seq; p.set(L, 1); try { f.send(p.buffer); } catch (e) { } }
   get frais() { return !!(this.on && !this.cut && this.geste && performance.now() - this.gesteT < 1500); }
+}
+/* ============================================================
+   MENU DU CASQUE, le même dans tous les jeux Ludaro
+   Un bouton « Menu » flotte près du jeu, et B ou Y l'ouvre aussi.
+   Le menu arrive devant les yeux : reprendre, recommencer, régler,
+   changer de jeu, sortir. Ce qui fait perdre une partie se confirme.
+   ============================================================ */
+function MenuCasque(o) {
+  const B = window.BABYLON, V3 = B.Vector3, S = o.scene, T = o.theme, W = 1200, HT = 1300, LARG = 0.74, PAS = LARG / W, DIST = 0.95;
+  const surface = (nom, w, h, pw, ph, groupe) => {
+    const m = new B.Mesh(nom, S), d = new B.VertexData(), a = w / 2, b = h / 2; d.positions = [-a, -b, 0, a, -b, 0, a, b, 0, -a, b, 0]; d.indices = [0, 1, 2, 0, 2, 3]; d.normals = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]; d.uvs = [0, 0, 1, 0, 1, 1, 0, 1]; d.applyToMesh(m);
+    const t = new B.DynamicTexture(nom, { width: pw, height: ph }, S, true), k = new B.StandardMaterial(nom, S); t.hasAlpha = true; t.anisotropicFilteringLevel = 8; k.disableLighting = true; k.emissiveColor = B.Color3.Black(); k.diffuseColor = B.Color3.Black(); k.specularColor = B.Color3.Black(); k.emissiveTexture = t; k.opacityTexture = t; k.backFaceCulling = false; k.fogEnabled = false; k.imageProcessingConfiguration = new B.ImageProcessingConfiguration();
+    m.material = k; m.isPickable = false; m.renderingGroupId = groupe; m.alphaIndex = 900; m.alwaysSelectAsActiveMesh = true; m.setEnabled(false); return { m, t, g: t.getContext(), k };
+  };
+  const panneau = surface('menu-casque', LARG, HT * PAS, W, HT, 2), pastille = surface('bouton-menu', 0.17, 0.068, 560, 224, 0), mr = new B.StandardMaterial('rayon-menu', S);
+  mr.disableLighting = true; mr.emissiveColor = B.Color3.FromHexString(T.rayon || T.texte); mr.alpha = 0.75; mr.fogEnabled = false; mr.imageProcessingConfiguration = new B.ImageProcessingConfiguration();
+  const E = [0, 1].map(() => { const ray = B.MeshBuilder.CreateCylinder('rayon-menu', { height: 1, diameterTop: 0.0018, diameterBottom: 0.005, tessellation: 8 }, S), bout = B.MeshBuilder.CreateSphere('bout-menu', { diameter: 0.014, segments: 8 }, S); ray.bakeTransformIntoVertices(B.Matrix.Translation(0, 0.5, 0)); ray.rotationQuaternion = new B.Quaternion(); for (const m of [ray, bout]) { m.material = mr; m.isPickable = false; m.renderingGroupId = 2; m.alphaIndex = 950; m.setEnabled(false); } return { ray, bout, sq: false, tr: false, tr0: false, chaud: null, verrou: false, pres: false, b0: false, t: 0 }; });
+  let ouvert = false, page = null, zones = [], y0 = 0, y1 = HT, cle = '', tCle = 0, loin = 0, debut = 0, chaudP = null;
+
+  /* ---------- dessin ---------- */
+  const plaque = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  const ecrire = (g, s, x, y, t, c, al = 'left', f = T.police, p = 500, max) => { g.font = `${p} ${t}px ${f}`; g.fillStyle = c; g.textAlign = al; g.textBaseline = 'middle'; max ? g.fillText(s, x, y, max) : g.fillText(s, x, y); };
+  const couper = (g, s, t, w) => { g.font = `400 ${t}px ${T.police}`; const L = ['']; for (const m of String(s || '').split(' ')) { const q = (L[L.length - 1] + ' ' + m).trim(); if (g.measureText(q).width > w && L[L.length - 1]) L.push(m); else L[L.length - 1] = q; } return L; };
+  function dessinerPastille() {
+    const g = pastille.g, c = chaudP !== null; g.clearRect(0, 0, 560, 224); plaque(g, 8, 8, 544, 208, 104); g.fillStyle = c ? T.fort : T.fond; g.fill(); g.lineWidth = 8; g.strokeStyle = c ? T.fort : T.texte; g.stroke(); const q = c ? T.surFort : T.texte;
+    g.fillStyle = q; for (const y of [78, 106, 134]) { plaque(g, 92, y, 88, 12, 6); g.fill(); } ecrire(g, 'Menu', 222, 116, 104, q, 'left', T.police, 600, 270); pastille.t.update();
+  }
+  function bouton(x, y, w, h, q, i) {
+    const g = panneau.g, c = E.some(e => e.chaud === i), plein = q.fort || c; plaque(g, x, y, w, h, T.rond ?? 16); g.fillStyle = plein ? T.fort : T.fond2; g.fill(); g.lineWidth = c ? 12 : 3; g.strokeStyle = c ? T.rayon : plein ? T.fort : T.filet; g.stroke();
+    ecrire(g, q.t, x + w / 2, y + h / 2 + 3, q.fort ? 52 : 42, plein ? T.surFort : T.bouton || T.texte, 'center', T.police, q.fort ? 700 : 600, w - 36); zones.push({ x, y, w, h, q });
+  }
+  function dessiner() {
+    const g = panneau.g, M = o.menu(), X = 64, w = W - X * 2, ec = 18; g.clearRect(0, 0, W, HT); zones = [];
+    const texte = couper(g, page ? page.x : M.infos, 40, w), fort = page ? null : M.fort || { t: 'Fermer le menu', f: fermer }, liste = page ? [] : (M.liste || []).filter(Boolean), rangs = Math.ceil(liste.length / 2), sorties = page ? [{ t: 'Annuler', f: () => { page = null; return true; } }, { t: page.oui, f: page.f, fort: 1 }] : [...(chez() ? [{ t: 'Autres jeux', f: ailleurs }] : []), { t: nomSortie(), f: sortir }];
+    const hT = texte[0] ? texte.length * 52 + 26 : 0, H = 150 + hT + (fort ? 124 + ec : 0) + rangs * (104 + ec) + (page ? 0 : 34) + 112 + 64; y0 = Math.max(0, (HT - H) / 2); y1 = y0 + H;
+    plaque(g, 4, y0 + 4, W - 8, H - 8, 44); g.fillStyle = T.fond; g.fill(); g.lineWidth = 6; g.strokeStyle = T.filet; g.stroke(); let y = y0 + 90; ecrire(g, page ? page.t : M.titre, X, y, 78, T.titre || T.texte, 'left', T.affiche, T.graisse || 400, w); y += 74;
+    for (const l of texte) if (l) { ecrire(g, l, X, y + 10, 40, T.doux, 'left', T.police, 400); y += 52; } if (texte[0]) y += 26;
+    let i = 0; if (fort) { bouton(X, y, w, 124, { ...fort, fort: 1 }, i++); y += 124 + ec; } liste.forEach((q, k) => { const seul = k === liste.length - 1 && !(k % 2), lw = seul ? w : (w - ec) / 2; bouton(X + (k % 2) * (lw + ec), y, lw, 104, q, i++); if (k % 2 || seul) y += 104 + ec; });
+    if (!page) { g.fillStyle = T.filet; g.fillRect(X, y + 6, w, 3); y += 34; } const lw = (w - ec * (sorties.length - 1)) / sorties.length; sorties.forEach((q, k) => bouton(X + k * (lw + ec), y, lw, 112, q, i++)); panneau.t.update();
+  }
+  const signer = () => { const M = o.menu(); return [M.titre, M.infos, M.fort && M.fort.t, ...(M.liste || []).filter(Boolean).map(q => q.t)].join('|'); };
+
+  /* ---------- actions ---------- */
+  const nomSortie = () => typeof o.sortie === 'function' ? o.sortie() : o.sortie || 'Quitter l’AR';
+  const chez = () => /\.github\.io$/.test(location.hostname);
+  const quitter = () => { fini(); return Promise.resolve(o.quitter()).catch(() => { }); };
+  const demander = (q, f) => { page = { t: q.t, x: q.x, oui: q.oui, f }; return true; };
+  function sortir() { const p = o.perte && o.perte(false); return p ? demander({ t: nomSortie() + ' ?', x: p, oui: 'Oui, quitter' }, () => { quitter(); }) : void quitter(); }
+  function ailleurs() { const p = o.perte && o.perte(true), f = () => { quitter().then(() => { location.href = '../ludaro/'; }); }; return p ? demander({ t: 'Changer de jeu ?', x: p, oui: 'Oui, changer' }, f) : f(); }
+  function choisir(q) { if (q.sur) return demander(q.sur, q.f); return q.f(); }
+  const mettreEnPause = () => { if (o.enJeu()) o.pause(); };
+  function ouvrir() { if (ouvert) return; ouvert = true; page = null; loin = 0; for (const e of E) { e.chaud = null; e.verrou = true; } if (chaudP !== null) { chaudP = null; dessinerPastille(); } pastille.m.setEnabled(false); mettreEnPause(); cacherJeu(true); placer(); cle = signer(); dessiner(); panneau.m.setEnabled(true); if (o.tic) o.tic(); }
+  const cacherJeu = v => { for (const m of [].concat(o.panneau)) m.setEnabled(!v); };
+  function fini() { ouvert = false; page = null; panneau.m.setEnabled(false); cacherJeu(false); for (const e of E) { e.chaud = null; e.verrou = true; e.ray.setEnabled(false); e.bout.setEnabled(false); } }
+  function fermer() { const M = o.menu(); fini(); if (M.fort) M.fort.f(); }
+  function placer() { // devant les yeux, un peu plus bas, tourné vers soi
+    const c = o.tete(), f = c.getForwardRay().direction, l = Math.hypot(f.x, f.z) || 1, p = panneau.m.position; p.set(c.position.x + f.x / l * DIST, c.position.y - 0.12, c.position.z + f.z / l * DIST); panneau.m.rotation.set(-0.12, Math.atan2(-f.x, -f.z), 0);
+  }
+
+  /* ---------- visée ---------- */
+  const _i = new B.Matrix(), _o = new V3(), _d = new V3(), _r = new V3(), _p = new V3();
+  const vers = h => o.monde ? o.monde(h) : h; // rayon de la manette dans la pièce
+  function viser(m, h0) { const h = vers(h0); m.computeWorldMatrix(true).invertToRef(_i); V3.TransformCoordinatesToRef(h.ro, _i, _o); V3.TransformNormalToRef(h.rd, _i, _d); const t = -_o.z / _d.z; return t > 0 && t < 6 ? { x: _o.x + _d.x * t, y: _o.y + _d.y * t, t } : null; }
+  function rayon(e, h0, l, touche) { const h = vers(h0); e.ray.setEnabled(true); e.ray.position.copyFrom(h.ro); e.ray.scaling.y = l; B.Quaternion.FromUnitVectorsToRef(V3.UpReadOnly, _r.copyFrom(h.rd).normalize(), e.ray.rotationQuaternion); e.bout.setEnabled(!!touche); if (touche) e.bout.position.set(h.ro.x + _r.x * l, h.ro.y + _r.y * l, h.ro.z + _r.z * l); }
+  const muet = h => { h.sq = h.tr = h.sqDown = h.trDown = h.aDown = h.bDown = false; if ('ax' in h) h.ax = h.ay = 0; if ('jx' in h) h.jx = 0; };
+
+  // avant la lecture des manettes : on rend au jeu l'état réel des gâchettes, qu'on lui avait caché
+  function avant() { o.mains().forEach((h, i) => { h.sq = E[i].sq; h.tr = E[i].tr; }); }
+  // juste après la lecture des manettes
+  function image() {
+    const H = o.mains(), now = performance.now(), vu = o.pret(); if (!debut) debut = now;
+    H.forEach((h, i) => { const e = E[i]; e.sq = h.sq; e.tr = h.tr; e.clic = h.ok && h.tr && !e.tr0 && now - e.t > 180; if (e.clic) e.t = now; e.tr0 = h.tr; if (e.verrou && !h.sq && !h.tr) e.verrou = false; e.ray.setEnabled(false); e.bout.setEnabled(false); });
+    const B2 = H.some(h => h.ok && h.bDown);
+    if (!ouvert && vu && (B2 || (o.auto && o.auto()))) { ouvrir(); H.forEach(muet); return; }
+    if (ouvert) {
+      if (B2) { H.forEach(muet); if (page) { page = null; dessiner(); } else fermer(); return; }
+      if (o.enJeu()) mettreEnPause(); cacherJeu(true); // un but ou une fin de partie peut relancer le jeu derrière
+      { const c = o.tete(), p = panneau.m.position, f = c.getForwardRay().direction, x = p.x - c.position.x, z = p.z - c.position.z, d = Math.hypot(x, z) || 1; loin = d > 1.7 || (f.x * x + f.z * z) / d / (Math.hypot(f.x, f.z) || 1) < 0.35 ? loin + 1 : 0; if (loin > 70) { loin = 0; placer(); } }
+      if (now - tCle > 400) { tCle = now; const k = signer(); if (k !== cle) { cle = k; if (!page) dessiner(); } }
+      let change = false, clic = null; H.forEach((h, i) => { const e = E[i], av = e.chaud; e.chaud = null; if (h.ok) { const v = viser(panneau.m, h); let l = 0.4, sur = false; if (v) { const px = v.x / PAS + W / 2, py = HT / 2 - v.y / PAS; if (px > 0 && px < W && py > y0 && py < y1) { l = v.t; sur = true; const k = zones.findIndex(q => px > q.x - 8 && px < q.x + q.w + 8 && py > q.y - 8 && py < q.y + q.h + 8); if (k >= 0) e.chaud = k; } } rayon(e, h, l, sur); if (e.chaud !== null && e.clic && !e.verrou) clic = [h, zones[e.chaud].q]; } if (av !== e.chaud) { change = true; if (e.chaud !== null) o.pulse(h, 0.12, 8); } });
+      H.forEach(muet); if (clic) { const [h, q] = clic; o.pulse(h, 0.4, 16); if (o.tic) o.tic(); for (const e of E) e.verrou = true; const p0 = page; if (choisir(q) === true) { for (const e of E) e.chaud = null; cle = signer(); dessiner(); } else if (ouvert && (p0 === page)) { fini(); } return; }
+      if (change) dessiner(); return;
+    }
+    // le bouton flottant
+    const montre = vu && !(o.discret && o.discret()); pastille.m.setEnabled(montre); let survol = null; if (montre) {
+      const c = o.tete(), P = pastille.m; o.ou(P.position); P.rotation.set(0, Math.atan2(c.position.x - P.position.x, c.position.z - P.position.z), 0); { const d = Math.hypot(c.position.x - P.position.x, c.position.z - P.position.z); P.rotation.x = -Math.atan2(c.position.y - P.position.y, d); const age = (now - debut) / 1000, bat = age < 9 ? 0.05 * Math.sin(age * 5) : 0; P.scaling.setAll(((chaudP !== null ? 1.14 : 1) + bat) * Math.min(2, Math.max(1, d / 0.8))); /* plus loin, plus grand */ }
+      H.forEach((h, i) => { const e = E[i]; if (!h.ok || h.hot || (o.occupee && o.occupee(h))) return; const v = viser(P, h); _p.copyFrom(h.bout || vers(h).ro).subtractInPlace(P.position); const d = _p.length(); if (d > 0.10) e.pres = false; if (d < 0.05 && !e.pres) { e.pres = true; survol = [h, i, true]; return; } if (v && v.t < 4 && Math.abs(v.x) < 0.10 && Math.abs(v.y) < 0.05) { rayon(e, h, v.t, true); if (!survol) survol = [h, i, e.clic && !e.verrou]; } });
+      const k = survol ? survol[1] : null; if (k !== chaudP) { chaudP = k; if (survol) o.pulse(survol[0], 0.12, 8); dessinerPastille(); }
+      if (survol) { const [h, , f] = survol; if (f) { o.pulse(h, 0.4, 16); ouvrir(); H.forEach(muet); return; } h.sqDown = h.trDown = false; }
+    }
+    H.forEach((h, i) => { if (E[i].verrou) { const { ax, ay, aDown } = h; muet(h); if ('ax' in h) { h.ax = ax; h.ay = ay; h.aDown = aDown; } } }); // la gâchette qui a cliqué ne sert au jeu qu'une fois relâchée
+  }
+  function ranger() { fini(); pastille.m.setEnabled(false); debut = 0; chaudP = null; for (const e of E) e.verrou = e.tr0 = e.sq = e.tr = false; dessinerPastille(); }
+  dessinerPastille(); if (document.fonts) document.fonts.ready.then(dessinerPastille);
+  return { avant, image, ouvrir, fermer, ranger, rafraichir: () => ouvert && dessiner(), get ouvert() { return ouvert; }, get zones() { return zones; }, get page() { return page; }, panneau: panneau.m, pastille: pastille.m };
 }
 /* ============================================================
    LE JEU
@@ -1260,19 +1355,43 @@ function recentrer() { recaler = 2; }
 function lireCasque(f, ref) {
   const c = xr.baseExperience.camera; if (recaler && c.position.y > 0.2 && --recaler === 0) { const d = c.getForwardRay().direction, y = Math.atan2(-d.x, -d.z); rig.rotation.y = y; const co = Math.cos(y), si = Math.sin(y), dz = 0.06; base.set(c.position.x + si * dz * -1, c.position.y - OEIL, c.position.z - co * dz * -1); rig.position.copyFrom(base); if (phase === 'terre') rig.position.y += 1.75; }
   rig.computeWorldMatrix(true).invertToRef(_i); const inv = _i.clone(), a = -rig.rotation.y; B.Quaternion.RotationAxisToRef(AY, a, _q1); B.Vector3.TransformCoordinatesToRef(c.position, inv, tete.p); if (phase === 'terre') tete.p.y = OEIL; B.Vector3.TransformNormalToRef(c.getForwardRay().direction, inv, tete.f);
-  for (const h of mains) { h.ok = false; h.src = null; } for (const s2 of f.session.inputSources) { if (s2.handedness === 'none' || !s2.gripSpace || s2.hand) continue; const h = mains[s2.handedness === 'left' ? 0 : 1]; h.src = s2; const p = f.getPose(s2.gripSpace, ref), r = f.getPose(s2.targetRaySpace, ref); if (p) { const o = p.transform.position, q = p.transform.orientation; h.p.set(o.x, o.y, o.z); B.Vector3.TransformCoordinatesToRef(h.p, inv, h.p); h.q.set(q.x, q.y, q.z, q.w); _q1.multiplyToRef(h.q, h.q); h.ok = true; } if (r) { const o = r.transform.position, m = r.transform.matrix; h.ro.set(o.x, o.y, o.z); B.Vector3.TransformCoordinatesToRef(h.ro, inv, h.ro); h.rd.set(-m[8], -m[9], -m[10]); B.Vector3.TransformNormalToRef(h.rd, inv, h.rd); const w = r.transform.orientation; h.rq = h.rq || new B.Quaternion(); h.rq.set(w.x, w.y, w.z, w.w); _q1.multiplyToRef(h.rq, h.rq); }
-    const b = s2.gamepad ? s2.gamepad.buttons : [], val = i => b[i] ? b[i].value || +b[i].pressed : 0, g0 = h.sq, t0 = h.tr; h.sq = val(1) > (g0 ? 0.35 : 0.55); h.sqDown = h.sq && !g0; h.tr = val(0) > 0.5; h.trDown = h.tr && !t0; const a0 = h.a, b0 = h.b; { const x = s2.gamepad && s2.gamepad.axes; h.jx = x ? (Math.abs(x[2] || 0) > 0.2 ? x[2] : 0) : 0; } h.a = !!(b[4] && b[4].pressed); h.b = !!(b[5] && b[5].pressed); if (h.a && !a0) recentrer(); if (h.b && !b0) pause(); }
+  for (const h of mains) { h.ok = h.bDown = false; h.src = null; } for (const s2 of f.session.inputSources) { if (s2.handedness === 'none' || !s2.gripSpace || s2.hand) continue; const h = mains[s2.handedness === 'left' ? 0 : 1]; h.src = s2; const p = f.getPose(s2.gripSpace, ref), r = f.getPose(s2.targetRaySpace, ref); if (p) { const o = p.transform.position, q = p.transform.orientation; h.p.set(o.x, o.y, o.z); B.Vector3.TransformCoordinatesToRef(h.p, inv, h.p); h.q.set(q.x, q.y, q.z, q.w); _q1.multiplyToRef(h.q, h.q); h.ok = true; } if (r) { const o = r.transform.position, m = r.transform.matrix; h.ro.set(o.x, o.y, o.z); B.Vector3.TransformCoordinatesToRef(h.ro, inv, h.ro); h.rd.set(-m[8], -m[9], -m[10]); B.Vector3.TransformNormalToRef(h.rd, inv, h.rd); const w = r.transform.orientation; h.rq = h.rq || new B.Quaternion(); h.rq.set(w.x, w.y, w.z, w.w); _q1.multiplyToRef(h.rq, h.rq); }
+    const b = s2.gamepad ? s2.gamepad.buttons : [], val = i => b[i] ? b[i].value || +b[i].pressed : 0, g0 = h.sq, t0 = h.tr; h.sq = val(1) > (g0 ? 0.35 : 0.55); h.sqDown = h.sq && !g0; h.tr = val(0) > 0.5; h.trDown = h.tr && !t0; const a0 = h.a, b0 = h.b; { const x = s2.gamepad && s2.gamepad.axes; h.jx = x ? (Math.abs(x[2] || 0) > 0.2 ? x[2] : 0) : 0; } h.a = !!(b[4] && b[4].pressed); h.b = !!(b[5] && b[5].pressed); h.bDown = h.b && !b0; if (h.a && !a0) recentrer(); }
 }
 async function entrerVR() {
   son.init(); $('err').textContent = ''; try {
     if (!xr) { xr = await B.WebXRDefaultExperience.CreateAsync(scene, { disableDefaultUI: true, disableTeleportation: true, disablePointerSelection: true, disableNearInteraction: true, disableHandTracking: true, ignoreNativeCameraTransformation: true, inputOptions: { doNotLoadControllerMeshes: true, disableOnlineControllerRepository: true }, optionalFeatures: false });
       xr.baseExperience.onStateChangedObservable.add(e => {
         if (e === B.WebXRState.IN_XR) { xrOn = true; document.body.classList.add('xr'); const k = xr.baseExperience.camera; k.minZ = 0.05; k.maxZ = 900; recaler = 4; film.ranger(); etat = 'accueil'; phase = ''; vitrine(); if (ligne.on) duel.carteXR(); else menuXR(); const ses = xr.baseExperience.sessionManager.session, fr = ses.supportedFrameRates; if (fr && ses.updateTargetFrameRate) ses.updateTargetFrameRate(Array.from(fr).includes(90) ? 90 : 72).catch(() => { }); try { ses.renderState.baseLayer.fixedFoveation = 0.5; } catch (x) { } mesure.raz(); }
-        else if (e === B.WebXRState.NOT_IN_XR && xrOn) { xrOn = false; document.body.classList.remove('xr'); scene.activeCamera = cam; rig.position.setAll(0); base.setAll(0); rig.rotation.y = 0; dits.setEnabled(false); for (const h of mains) h.ray.setEnabled(false); film.ranger(); etat = 'accueil'; phase = ''; carte(null); vitrine(); if (mode === 'duel') { ligne.tell({ k: 'la', v: false }); duel.pret = false; } drawRang(); mesure.raz(); } }); }
+        else if (e === B.WebXRState.NOT_IN_XR && xrOn) { xrOn = false; casque.ranger(); document.body.classList.remove('xr'); scene.activeCamera = cam; rig.position.setAll(0); base.setAll(0); rig.rotation.y = 0; dits.setEnabled(false); for (const h of mains) h.ray.setEnabled(false); film.ranger(); etat = 'accueil'; phase = ''; carte(null); vitrine(); if (mode === 'duel') { ligne.tell({ k: 'la', v: false }); duel.pret = false; } drawRang(); mesure.raz(); } }); }
     await xr.baseExperience.enterXRAsync('immersive-vr', 'local-floor');
   } catch (e) { $('err').textContent = 'La VR n’a pas pu démarrer : ' + (e && e.message || e); }
 }
 let enPause = false;
+/* le menu du casque, commun aux jeux Ludaro : bouton « Menu », ou B ou Y */
+const pausable = () => etat === 'jeu' && ['arme', 'sonne', 'charge', 'passe'].includes(phase), cartePause = () => !!courante && (courante.t === 'Pause' || courante.t === 'Duel en ligne'), rMonde = { ro: V(), rd: V() };
+const casque = MenuCasque({
+  scene, mains: () => mains, tete: () => xr.baseExperience.camera, pulse: vibrer, tic: () => son.clic(), sortie: 'Quitter la VR', quitter: () => xr.baseExperience.exitXRAsync(), panneau: [],
+  theme: { fond: C.gueules, fond2: C.sombre, texte: C.os, doux: C.doux, filet: 'rgba(243,230,198,.4)', fort: C.os, surFort: C.encre, rayon: '#f3e6c6', police: TEXTE, affiche: TITRE, graisse: 700, rond: 0 },
+  monde: h => { const W = rig.getWorldMatrix(); B.Vector3.TransformCoordinatesToRef(h.ro, W, rMonde.ro); B.Vector3.TransformNormalToRef(h.rd, W, rMonde.rd); return rMonde; },
+  pret: () => xrOn && !recaler && !noir.fn, discret: () => phase === 'charge', enJeu: () => pausable() && !enPause && !cartePause(), pause, auto: () => pausable() && cartePause(),
+  occupee: h => !!h.tient, ou: p => B.Vector3.TransformCoordinatesToRef(_c.set(-1.05, OEIL - 0.05, -2.0), rig.getWorldMatrix(), p),
+  perte: () => mode === 'duel' && ligne.on ? `Tu quittes le duel et ${duel.nom} se retrouve seul.` : etat === 'jeu' && mode === 'tournoi' && phase !== 'sacre' ? 'Ce duel sera à refaire. Ton rang dans le tournoi est gardé.' : '',
+  menu: () => {
+    const jeu = etat === 'jeu', p = pausable() && cartePause(), solo = pausable() && mode !== 'duel', tour = mode === 'tournoi';
+    return {
+      titre: p ? 'Pause' : 'Menu', fort: p && { t: 'Reprendre', f: () => courante.b[0][1]() },
+      infos: mode === 'duel' && p ? `${duel.nom} ne peut pas s’arrêter en plein galop, la passe continue.` : jeu && tour && riv ? `Contre ${riv.A.nom} ${riv.A.dit}, adversaire ${rang + 1} sur 5.` : jeu && mode === 'quintaine' ? 'Entraînement à la quintaine.' : '',
+      liste: [
+        solo && { t: 'Refaire la passe', f: () => { if (enPause) reprendre(); fondu(placer); } },
+        solo && tour && { t: 'Recommencer le duel', sur: { t: 'Recommencer ?', x: 'Vous repartez tous les deux avec une armure neuve.', oui: 'Oui, recommencer' }, f: () => { if (enPause) reprendre(); entrer('tournoi', rang); } },
+        jeu && mode !== 'duel' && { t: 'Menu du jeu', sur: tour && phase !== 'sacre' ? { t: 'Quitter le duel ?', x: 'Il sera à refaire. Ton rang dans le tournoi est gardé.', oui: 'Oui, quitter' } : null, f: () => { if (enPause) reprendre(); quitter(); } },
+        jeu && mode === 'duel' && { t: 'Quitter le duel', sur: { t: 'Quitter le duel ?', x: `${duel.nom} se retrouvera seul.`, oui: 'Oui, quitter' }, f: () => duel.quitter() },
+        memo.rang > 0 && !jeu && { t: 'Tournoi à zéro', sur: { t: 'Tout recommencer ?', x: `Tu as battu ${memo.rang === 1 ? 'un chevalier' : memo.rang + ' chevaliers'}. Le tournoi repart au premier.`, oui: 'Oui, à zéro' }, f: () => { memo.rang = 0; garder(); menuXR(); drawRang(); } },
+        { t: 'Me recentrer', f: recentrer }]
+    };
+  }
+});
 function pause() { if (etat !== 'jeu' || !['arme', 'sonne', 'charge', 'passe'].includes(phase)) return; if (mode === 'duel') return duel.pause(); if (enPause) { reprendre(); return; } enPause = true; const av = courante; carte({ t: 'Pause', b: [['Reprendre', () => { reprendre(); if (av) carte(av); }, 1], ['Réessayer la passe', () => { reprendre(); fondu(placer); }], ['Quitter', () => { reprendre(); quitter(); }]] }); drawRang(); }
 function reprendre() { enPause = false; carte(null); if (phase === 'arme') carteArme(); drawRang(); }
 
@@ -1475,7 +1594,7 @@ function rate() { // pourquoi ma lance n'a rien touché
 }
 scene.onBeforeRenderObservable.add(() => {
   const n = performance.now(), dt = Math.min(0.1, Math.max(0.001, (n - dernT) / 1000)); mesure.voir((n - dernT) / 1000); dernT = n; if (arret) return;
-  if (xrOn) { const m = xr.baseExperience.sessionManager; if (m.session.visibilityState === 'hidden') return; if (m.currentFrame) lireCasque(m.currentFrame, m.referenceSpace); if (['charge', 'passe'].includes(phase) && !enPause) for (const h of mains) h.ray.setEnabled(false); else viser(); }
+  if (xrOn) { const m = xr.baseExperience.sessionManager; if (m.session.visibilityState === 'hidden') return; if (m.currentFrame) { casque.avant(); lireCasque(m.currentFrame, m.referenceSpace); casque.image(); bann.isVisible = !casque.ouvert; } if (casque.ouvert) { for (const h of mains) { h.ray.setEnabled(false); h.chaud = null; } } else if (['charge', 'passe'].includes(phase) && !enPause) for (const h of mains) h.ray.setEnabled(false); else viser(); }
   pas(dt);
 });
 let arret = false;

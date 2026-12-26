@@ -46,7 +46,7 @@ function rate() { // pourquoi ma lance n'a rien touché
 }
 scene.onBeforeRenderObservable.add(() => {
   const n = performance.now(), dt = Math.min(0.1, Math.max(0.001, (n - dernT) / 1000)); mesure.voir((n - dernT) / 1000); dernT = n; if (arret) return;
-  if (xrOn) { const m = xr.baseExperience.sessionManager; if (m.session.visibilityState === 'hidden') return; if (m.currentFrame) lireCasque(m.currentFrame, m.referenceSpace); if (['charge', 'passe'].includes(phase) && !enPause) for (const h of mains) h.ray.setEnabled(false); else viser(); }
+  if (xrOn) { const m = xr.baseExperience.sessionManager; if (m.session.visibilityState === 'hidden') return; if (m.currentFrame) { casque.avant(); lireCasque(m.currentFrame, m.referenceSpace); casque.image(); bann.isVisible = !casque.ouvert; } if (casque.ouvert) { for (const h of mains) { h.ray.setEnabled(false); h.chaud = null; } } else if (['charge', 'passe'].includes(phase) && !enPause) for (const h of mains) h.ray.setEnabled(false); else viser(); }
   pas(dt);
 });
 let arret = false;

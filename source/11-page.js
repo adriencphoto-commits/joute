@@ -49,19 +49,43 @@ function recentrer() { recaler = 2; }
 function lireCasque(f, ref) {
   const c = xr.baseExperience.camera; if (recaler && c.position.y > 0.2 && --recaler === 0) { const d = c.getForwardRay().direction, y = Math.atan2(-d.x, -d.z); rig.rotation.y = y; const co = Math.cos(y), si = Math.sin(y), dz = 0.06; base.set(c.position.x + si * dz * -1, c.position.y - OEIL, c.position.z - co * dz * -1); rig.position.copyFrom(base); if (phase === 'terre') rig.position.y += 1.75; }
   rig.computeWorldMatrix(true).invertToRef(_i); const inv = _i.clone(), a = -rig.rotation.y; B.Quaternion.RotationAxisToRef(AY, a, _q1); B.Vector3.TransformCoordinatesToRef(c.position, inv, tete.p); if (phase === 'terre') tete.p.y = OEIL; B.Vector3.TransformNormalToRef(c.getForwardRay().direction, inv, tete.f);
-  for (const h of mains) { h.ok = false; h.src = null; } for (const s2 of f.session.inputSources) { if (s2.handedness === 'none' || !s2.gripSpace || s2.hand) continue; const h = mains[s2.handedness === 'left' ? 0 : 1]; h.src = s2; const p = f.getPose(s2.gripSpace, ref), r = f.getPose(s2.targetRaySpace, ref); if (p) { const o = p.transform.position, q = p.transform.orientation; h.p.set(o.x, o.y, o.z); B.Vector3.TransformCoordinatesToRef(h.p, inv, h.p); h.q.set(q.x, q.y, q.z, q.w); _q1.multiplyToRef(h.q, h.q); h.ok = true; } if (r) { const o = r.transform.position, m = r.transform.matrix; h.ro.set(o.x, o.y, o.z); B.Vector3.TransformCoordinatesToRef(h.ro, inv, h.ro); h.rd.set(-m[8], -m[9], -m[10]); B.Vector3.TransformNormalToRef(h.rd, inv, h.rd); const w = r.transform.orientation; h.rq = h.rq || new B.Quaternion(); h.rq.set(w.x, w.y, w.z, w.w); _q1.multiplyToRef(h.rq, h.rq); }
-    const b = s2.gamepad ? s2.gamepad.buttons : [], val = i => b[i] ? b[i].value || +b[i].pressed : 0, g0 = h.sq, t0 = h.tr; h.sq = val(1) > (g0 ? 0.35 : 0.55); h.sqDown = h.sq && !g0; h.tr = val(0) > 0.5; h.trDown = h.tr && !t0; const a0 = h.a, b0 = h.b; { const x = s2.gamepad && s2.gamepad.axes; h.jx = x ? (Math.abs(x[2] || 0) > 0.2 ? x[2] : 0) : 0; } h.a = !!(b[4] && b[4].pressed); h.b = !!(b[5] && b[5].pressed); if (h.a && !a0) recentrer(); if (h.b && !b0) pause(); }
+  for (const h of mains) { h.ok = h.bDown = false; h.src = null; } for (const s2 of f.session.inputSources) { if (s2.handedness === 'none' || !s2.gripSpace || s2.hand) continue; const h = mains[s2.handedness === 'left' ? 0 : 1]; h.src = s2; const p = f.getPose(s2.gripSpace, ref), r = f.getPose(s2.targetRaySpace, ref); if (p) { const o = p.transform.position, q = p.transform.orientation; h.p.set(o.x, o.y, o.z); B.Vector3.TransformCoordinatesToRef(h.p, inv, h.p); h.q.set(q.x, q.y, q.z, q.w); _q1.multiplyToRef(h.q, h.q); h.ok = true; } if (r) { const o = r.transform.position, m = r.transform.matrix; h.ro.set(o.x, o.y, o.z); B.Vector3.TransformCoordinatesToRef(h.ro, inv, h.ro); h.rd.set(-m[8], -m[9], -m[10]); B.Vector3.TransformNormalToRef(h.rd, inv, h.rd); const w = r.transform.orientation; h.rq = h.rq || new B.Quaternion(); h.rq.set(w.x, w.y, w.z, w.w); _q1.multiplyToRef(h.rq, h.rq); }
+    const b = s2.gamepad ? s2.gamepad.buttons : [], val = i => b[i] ? b[i].value || +b[i].pressed : 0, g0 = h.sq, t0 = h.tr; h.sq = val(1) > (g0 ? 0.35 : 0.55); h.sqDown = h.sq && !g0; h.tr = val(0) > 0.5; h.trDown = h.tr && !t0; const a0 = h.a, b0 = h.b; { const x = s2.gamepad && s2.gamepad.axes; h.jx = x ? (Math.abs(x[2] || 0) > 0.2 ? x[2] : 0) : 0; } h.a = !!(b[4] && b[4].pressed); h.b = !!(b[5] && b[5].pressed); h.bDown = h.b && !b0; if (h.a && !a0) recentrer(); }
 }
 async function entrerVR() {
   son.init(); $('err').textContent = ''; try {
     if (!xr) { xr = await B.WebXRDefaultExperience.CreateAsync(scene, { disableDefaultUI: true, disableTeleportation: true, disablePointerSelection: true, disableNearInteraction: true, disableHandTracking: true, ignoreNativeCameraTransformation: true, inputOptions: { doNotLoadControllerMeshes: true, disableOnlineControllerRepository: true }, optionalFeatures: false });
       xr.baseExperience.onStateChangedObservable.add(e => {
         if (e === B.WebXRState.IN_XR) { xrOn = true; document.body.classList.add('xr'); const k = xr.baseExperience.camera; k.minZ = 0.05; k.maxZ = 900; recaler = 4; film.ranger(); etat = 'accueil'; phase = ''; vitrine(); if (ligne.on) duel.carteXR(); else menuXR(); const ses = xr.baseExperience.sessionManager.session, fr = ses.supportedFrameRates; if (fr && ses.updateTargetFrameRate) ses.updateTargetFrameRate(Array.from(fr).includes(90) ? 90 : 72).catch(() => { }); try { ses.renderState.baseLayer.fixedFoveation = 0.5; } catch (x) { } mesure.raz(); }
-        else if (e === B.WebXRState.NOT_IN_XR && xrOn) { xrOn = false; document.body.classList.remove('xr'); scene.activeCamera = cam; rig.position.setAll(0); base.setAll(0); rig.rotation.y = 0; dits.setEnabled(false); for (const h of mains) h.ray.setEnabled(false); film.ranger(); etat = 'accueil'; phase = ''; carte(null); vitrine(); if (mode === 'duel') { ligne.tell({ k: 'la', v: false }); duel.pret = false; } drawRang(); mesure.raz(); } }); }
+        else if (e === B.WebXRState.NOT_IN_XR && xrOn) { xrOn = false; casque.ranger(); document.body.classList.remove('xr'); scene.activeCamera = cam; rig.position.setAll(0); base.setAll(0); rig.rotation.y = 0; dits.setEnabled(false); for (const h of mains) h.ray.setEnabled(false); film.ranger(); etat = 'accueil'; phase = ''; carte(null); vitrine(); if (mode === 'duel') { ligne.tell({ k: 'la', v: false }); duel.pret = false; } drawRang(); mesure.raz(); } }); }
     await xr.baseExperience.enterXRAsync('immersive-vr', 'local-floor');
   } catch (e) { $('err').textContent = 'La VR n’a pas pu démarrer : ' + (e && e.message || e); }
 }
 let enPause = false;
+/* le menu du casque, commun aux jeux Ludaro : bouton « Menu », ou B ou Y */
+const pausable = () => etat === 'jeu' && ['arme', 'sonne', 'charge', 'passe'].includes(phase), cartePause = () => !!courante && (courante.t === 'Pause' || courante.t === 'Duel en ligne'), rMonde = { ro: V(), rd: V() };
+const casque = MenuCasque({
+  scene, mains: () => mains, tete: () => xr.baseExperience.camera, pulse: vibrer, tic: () => son.clic(), sortie: 'Quitter la VR', quitter: () => xr.baseExperience.exitXRAsync(), panneau: [],
+  theme: { fond: C.gueules, fond2: C.sombre, texte: C.os, doux: C.doux, filet: 'rgba(243,230,198,.4)', fort: C.os, surFort: C.encre, rayon: '#f3e6c6', police: TEXTE, affiche: TITRE, graisse: 700, rond: 0 },
+  monde: h => { const W = rig.getWorldMatrix(); B.Vector3.TransformCoordinatesToRef(h.ro, W, rMonde.ro); B.Vector3.TransformNormalToRef(h.rd, W, rMonde.rd); return rMonde; },
+  pret: () => xrOn && !recaler && !noir.fn, discret: () => phase === 'charge', enJeu: () => pausable() && !enPause && !cartePause(), pause, auto: () => pausable() && cartePause(),
+  occupee: h => !!h.tient, ou: p => B.Vector3.TransformCoordinatesToRef(_c.set(-1.05, OEIL - 0.05, -2.0), rig.getWorldMatrix(), p),
+  perte: () => mode === 'duel' && ligne.on ? `Tu quittes le duel et ${duel.nom} se retrouve seul.` : etat === 'jeu' && mode === 'tournoi' && phase !== 'sacre' ? 'Ce duel sera à refaire. Ton rang dans le tournoi est gardé.' : '',
+  menu: () => {
+    const jeu = etat === 'jeu', p = pausable() && cartePause(), solo = pausable() && mode !== 'duel', tour = mode === 'tournoi';
+    return {
+      titre: p ? 'Pause' : 'Menu', fort: p && { t: 'Reprendre', f: () => courante.b[0][1]() },
+      infos: mode === 'duel' && p ? `${duel.nom} ne peut pas s’arrêter en plein galop, la passe continue.` : jeu && tour && riv ? `Contre ${riv.A.nom} ${riv.A.dit}, adversaire ${rang + 1} sur 5.` : jeu && mode === 'quintaine' ? 'Entraînement à la quintaine.' : '',
+      liste: [
+        solo && { t: 'Refaire la passe', f: () => { if (enPause) reprendre(); fondu(placer); } },
+        solo && tour && { t: 'Recommencer le duel', sur: { t: 'Recommencer ?', x: 'Vous repartez tous les deux avec une armure neuve.', oui: 'Oui, recommencer' }, f: () => { if (enPause) reprendre(); entrer('tournoi', rang); } },
+        jeu && mode !== 'duel' && { t: 'Menu du jeu', sur: tour && phase !== 'sacre' ? { t: 'Quitter le duel ?', x: 'Il sera à refaire. Ton rang dans le tournoi est gardé.', oui: 'Oui, quitter' } : null, f: () => { if (enPause) reprendre(); quitter(); } },
+        jeu && mode === 'duel' && { t: 'Quitter le duel', sur: { t: 'Quitter le duel ?', x: `${duel.nom} se retrouvera seul.`, oui: 'Oui, quitter' }, f: () => duel.quitter() },
+        memo.rang > 0 && !jeu && { t: 'Tournoi à zéro', sur: { t: 'Tout recommencer ?', x: `Tu as battu ${memo.rang === 1 ? 'un chevalier' : memo.rang + ' chevaliers'}. Le tournoi repart au premier.`, oui: 'Oui, à zéro' }, f: () => { memo.rang = 0; garder(); menuXR(); drawRang(); } },
+        { t: 'Me recentrer', f: recentrer }]
+    };
+  }
+});
 function pause() { if (etat !== 'jeu' || !['arme', 'sonne', 'charge', 'passe'].includes(phase)) return; if (mode === 'duel') return duel.pause(); if (enPause) { reprendre(); return; } enPause = true; const av = courante; carte({ t: 'Pause', b: [['Reprendre', () => { reprendre(); if (av) carte(av); }, 1], ['Réessayer la passe', () => { reprendre(); fondu(placer); }], ['Quitter', () => { reprendre(); quitter(); }]] }); drawRang(); }
 function reprendre() { enPause = false; carte(null); if (phase === 'arme') carteArme(); drawRang(); }
 
