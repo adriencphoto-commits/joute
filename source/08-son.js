@@ -1,8 +1,8 @@
 /* ============================================================
    SONS : tout est synthétisé, placé dans l'espace
    ============================================================ */
-/* fichiers du dossier sons/ (créés avec ElevenLabs), à ajouter ici : sabot, hennissement, lance, musique. Sans fichier, le son synthétisé joue à sa place */
-const ENREG = ['foule', 'ovation', 'chute'];
+/* fichiers du dossier sons/ (créés avec ElevenLabs), à ajouter ici : sabot. Sans fichier, le son synthétisé joue à sa place */
+const ENREG = ['foule', 'ovation', 'chute', 'lance', 'hennissement', 'musique'];
 const son = {
   e: {}, der: {},
   charger() { for (const n of ENREG) fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.c.decodeAudioData(b)).then(b => { if (b) this.e[n] = b; }).catch(() => { }); },

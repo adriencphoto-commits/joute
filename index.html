@@ -50,7 +50,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0 0 5px;color:var(--doux)}fi
 <main id="menu">
   <h1 id="titre">Joute</h1><p id="sous"></p>
   <div id="rang"></div>
-  <div class="pile" id="v-accueil"><button id="b-vr" class="fort" type="button" hidden>Entrer en VR</button><button id="b-tournoi" class="fort" type="button">Entrer en lice</button><button id="b-duel" type="button">À deux en ligne</button><button id="b-quintaine" type="button">S’entraîner à la quintaine</button><button id="b-regl" class="lien" type="button">Réglages</button><p id="ou" style="color:var(--doux);font-size:16px" hidden></p><p id="credit-sons" style="color:var(--doux);font-size:14px">Sons : elevenlabs.io</p></div>
+  <div class="pile" id="v-accueil"><button id="b-vr" class="fort" type="button" hidden>Entrer en VR</button><button id="b-tournoi" class="fort" type="button">Entrer en lice</button><button id="b-duel" type="button">À deux en ligne</button><button id="b-quintaine" type="button">S’entraîner à la quintaine</button><button id="b-regl" class="lien" type="button">Réglages</button><p id="ou" style="color:var(--doux);font-size:16px" hidden></p><p id="credit-sons" style="color:var(--doux);font-size:14px">Sons et musique (Eleven Music) : elevenlabs.io</p></div>
   <div class="pile" id="v-duel" hidden><div id="identite"></div><div id="moncode" class="pile" style="margin:0"><p>Donne ce code à ton ami</p><b id="lecode"></b><button id="copier" type="button">Copier le lien</button></div><button id="b-vr2" class="fort" type="button" hidden>Entrer en VR</button><button id="b-lice" class="fort" type="button">Entrer en lice</button><button id="b-micro" type="button">Micro coupé, ouvrir</button><button id="creer" class="fort" type="button">Ouvrir une lice</button><form id="rejoindre"><input id="code" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="000000" aria-label="Code de la lice, six chiffres" autocomplete="off" spellcheck="false"><button type="submit">Rejoindre</button></form><button id="b-retour2" class="lien" type="button">Retour</button></div>
   <div class="pile" id="v-regl" hidden><div class="pile" id="opts" style="margin:0"></div><button id="b-retour" type="button">Retour</button></div>
   <p id="err" role="alert"></p>
@@ -681,8 +681,8 @@ class Quintaine {
 /* ============================================================
    SONS : tout est synthétisé, placé dans l'espace
    ============================================================ */
-/* fichiers du dossier sons/ (créés avec ElevenLabs), à ajouter ici : sabot, hennissement, lance, musique. Sans fichier, le son synthétisé joue à sa place */
-const ENREG = ['foule', 'ovation', 'chute'];
+/* fichiers du dossier sons/ (créés avec ElevenLabs), à ajouter ici : sabot. Sans fichier, le son synthétisé joue à sa place */
+const ENREG = ['foule', 'ovation', 'chute', 'lance', 'hennissement', 'musique'];
 const son = {
   e: {}, der: {},
   charger() { for (const n of ENREG) fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.c.decodeAudioData(b)).then(b => { if (b) this.e[n] = b; }).catch(() => { }); },
@@ -810,7 +810,7 @@ class Voice {
   quit() { this.cut(); if (this.stream) for (const t of this.stream.getTracks()) t.stop(); this.stream = null; this.mic = false; this.err = ''; }
 }
 
-const VERSION = +'202612261252' || 1;
+const VERSION = +'202612261300' || 1;
 /* ============================================================
    À DEUX EN LIGNE : liaison directe entre navigateurs (WebRTC).
    PeerJS ne sert qu'à se trouver avec un code à six chiffres.
