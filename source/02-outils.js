@@ -27,7 +27,7 @@ const noeud = (n, p) => { const t = new B.TransformNode(n, scene); if (p) t.pare
 const rig = noeud('rig');       // le cavalier : tout le jeu vit dans son repère
 const monde = noeud('monde', rig); // la lice, qui défile sous le cheval
 
-function tex(n, w, h, dessin, mip = true) { const t = new B.DynamicTexture(n, { width: w, height: h }, scene, mip); dessin(t.getContext(), w, h); t.update(); t.wrapU = t.wrapV = 1; t.anisotropicFilteringLevel = 8; return t; }
+function tex(n, w, h, dessin, mip = true) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d', { willReadFrequently: true }); const t = new B.DynamicTexture(n, cv, scene, mip); dessin(t.getContext(), w, h); t.update(); t.wrapU = t.wrapV = 1; t.anisotropicFilteringLevel = 8; return t; }
 function mat(n, o) {
   const m = new B.PBRMaterial(n, scene); m.albedoColor = o.c ? lin(o.c) : B.Color3.White(); m.metallic = o.m || 0; m.roughness = o.r === undefined ? 0.8 : o.r;
   if (o.t) m.albedoTexture = o.t; if (o.deux) { m.backFaceCulling = false; m.twoSidedLighting = true; } if (o.a) { m.transparencyMode = 1; m.alphaCutOff = 0.4; if (o.t) o.t.hasAlpha = true; }
@@ -62,7 +62,10 @@ function maille(n, pos, ind, uv, o = {}, k, N) {
 function lisse(A, n) { const R = []; const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); for (let i = 0; i < A.length - 1; i++) for (let k = 0; k < n; k++) { const p = [A[Math.max(0, i - 1)], A[i], A[i + 1], A[Math.min(A.length - 1, i + 2)]]; R.push(A[0].map((_, q) => cr(p[0][q], p[1][q], p[2][q], p[3][q], k / n))); } R.push(A[A.length - 1]); return R; }
 /* membre le long de y : [y, demi-largeur, demi-épaisseur] */
 const membre = (n, A, m, k = 12, o = {}) => peau(n, lisse(A, o.n || 2).map(r => ({ c: [r[3] || 0, r[0], r[4] || 0], a: Math.max(0.001, r[1]), b: Math.max(0.001, r[2]) })), k, { mat: m, ...o });
-const boite = (n, w, h, d, x, y, z, m, p) => { const b = B.MeshBuilder.CreateBox(n, { width: w, height: h, depth: d }, scene); b.position.set(x, y, z); if (m) b.material = m; if (p) b.parent = p; return b; };
+/* les veines du bois suivent la longueur de la pièce, à la même échelle partout */
+let graineBois = 0;
+function veiner(b, D) { const p = b.getVerticesData('position'), n = b.getVerticesData('normal'), u = [], L = D.indexOf(Math.max(...D)), o = (graineBois += 0.377); for (let i = 0; i < p.length; i += 3) { const f = [0, 1, 2].reduce((a, k) => Math.abs(n[i + k]) > Math.abs(n[i + a]) ? k : a, 0), t = f === L ? (L + 1) % 3 : 3 - f - L; u.push(p[i + (f === L ? t : L)] / 2.2 + o * 1.7, (f === L ? p[i + (L + 2) % 3] : p[i + t]) / 1.1 + o); } b.setVerticesData('uv', u); }
+const boite = (n, w, h, d, x, y, z, m, p) => { const b = B.MeshBuilder.CreateBox(n, { width: w, height: h, depth: d }, scene); veiner(b, [w, h, d]); b.position.set(x, y, z); if (m) b.material = m; if (p) b.parent = p; return b; };
 const boule = (n, dx, dy, dz, m, p, s = 12) => { const b = B.MeshBuilder.CreateSphere(n, { diameterX: dx, diameterY: dy, diameterZ: dz, segments: s }, scene); if (m) b.material = m; if (p) b.parent = p; return b; };
 const cyl = (n, h, d0, d1, m, p, t = 14) => { const b = B.MeshBuilder.CreateCylinder(n, { height: h, diameterBottom: d0, diameterTop: d1, tessellation: t }, scene); if (m) b.material = m; if (p) b.parent = p; return b; };
 function fondre(L, m, p) { const r = B.Mesh.MergeMeshes(L, true, true); r.material = m; if (p) r.parent = p; r.isPickable = false; r.alwaysSelectAsActiveMesh = false; return r; }

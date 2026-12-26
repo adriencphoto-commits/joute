@@ -3,7 +3,8 @@
    même seconde. Ma lance est jugée sur mon appareil, celle de mon
    ami sur le sien, et la perte est annoncée à l'autre.
    Paquet rapide : [1] passe, [2] avancée, [3] vitesse, [4..6] tête,
-   [7..9] regard, [10..12] poignée, [13..15] direction, [16] brisée.
+   [7..9] regard, [10..12] poignée, [13..15] direction, [16] brisée,
+   [17..19] mon écu : c'est là que mon ami le voit et qu'il le touche.
    ============================================================ */
 const ligne = new Net('ludaro-joute-v1-', 'joute-duel'), LIGNE_OK = !!window.RTCPeerConnection && !/claude/.test(location.hostname) && window.origin !== 'null';
 const TENUE = 1.5, MANCHES = 2, HEURES = ['jour', 'rasant', 'nuit', 'orage'], plaqueAmi = Id.plaque(scene, face, TEXTE, 3.4), mVoix = mat('vue de l’ami', { c: '#0c0a09', r: 1, env: 0.1 }); plaqueAmi.m.renderingGroupId = 1;
@@ -26,7 +27,7 @@ const duel = {
   compter(d) { clearTimeout(this.depart); this.depart = setTimeout(() => { this.depart = 0; if (!this.on || phase !== 'arme' || ligne.cut) return; this.pret = this.amiPret = false; this.dit = false; this.chute = false; this.attend = null; reprendre(); sonner(); }, Math.max(60, d * 1000)); },
   carte() { // entre deux passes
     const d = dernier, k = this.ecu, S = this.score, note = S[0] || S[1] ? `Manches gagnées, toi ${S[0]}, ${this.nom} ${S[1]}. ` : `Le premier à ${MANCHES} manches l’emporte. `;
-    const geste = xrOn ? 'Saisis la lance à deux mains pour te dire prêt.' : TACTILE ? 'Garde le doigt posé pour viser, puis lâche quand le cercle se referme.' : 'La souris place la pointe, un clic donne l’estoc, la barre d’espace fait esquiver.';
+    const geste = xrOn ? 'Serre la lance pour te dire prêt. L’écu est à ton autre bras, porte-le sur le cercle rouge.' : TACTILE ? 'Pouce droit pour la lance, relâche-le pour l’estoc. Pouce gauche pour l’écu, amène-le sur le cercle rouge.' : 'La souris place la lance, un clic donne l’estoc. Les flèches ou ZQSD portent l’écu sur le cercle rouge, la barre d’espace fait esquiver.';
     const etatAmi = ligne.cut ? 'Liaison coupée, elle revient toute seule.' : !this.amiLa ? `${this.nom} n’est pas encore en lice.` : this.amiPret ? (this.pret ? 'En selle !' : `${this.nom} est en selle et t’attend.`) : this.pret ? `On attend ${this.nomB}.` : '';
     carte({ frais: 1, t: d ? d.t : 'Contre ' + this.nomB, x: (d ? d.x + ' ' : note) + (d && !this.fini && (S[0] || S[1]) ? note : '') + (k === 2 ? 'Tu n’as plus d’écu. ' : k === 1 ? 'Ton écu est fendu. ' : '') + (d ? '' : geste + ' ') + etatAmi, a: riv.A, j: [['Toi', maTenue.v / MATENUE], [this.nom, riv.tenue / riv.max]], b: [[this.pret ? 'Prêt, on attend' : this.fini ? 'Revanche' : passe ? 'Charger encore' : 'Charger', () => this.dire(true), 1], this.micro(), ['Quitter', () => this.quitter()]], lance: 1 });
   },
@@ -39,21 +40,21 @@ const duel = {
     if (this.dit || !L.touche || !L.coup) return; this.dit = true; ligne.tell({ k: 'touche', n: this.n, z: L.coup[0], f: L.coup[1], t: riv.tenue / riv.max, e: riv.ch.perdu.ecu, v: riv.vaincu });
   },
   encaisser(m) { // sa lance m'a touché, chez lui
-    if (!this.on || m.n !== this.n || this.recu === m.n) return; this.recu = m.n; const z = ['ecu', 'heaume', 'torse', 'bras', 'jambe', 'cheval', 'glisse'].includes(m.z) ? m.z : 'ecu', f = clamp(+m.f || 0, 0, 2); maTenue.v = clamp(+m.t || 0) * MATENUE; const avant = this.ecu; this.ecu = clamp(m.e | 0, 0, 2); monEcu(); maTouche = { z, f };
-    if (z === 'glisse') { son.fer(null, 0.8); vibrerTout(0.4, 60); return; } pc.set(z === 'heaume' ? tete.p.x : tete.p.x * 0.6 - 0.25, z === 'heaume' ? tete.p.y : tete.p.y - 0.47, -0.3); if (riv) { riv.l.briser(); volerBout(riv.l, 1); } if (z === 'cheval') { dire('Coup bas', `${this.nom} a touché ton cheval`); son.choc(pc, 0.6); return; }
-    eclater(pc, V(0, 0, 1), 3); son.choc(pc, 1, z === 'heaume'); if (this.ecu > avant) son.choc(null, 0.6); vibrerTout(1, 200); noir.eclair = 0.34; if (!xrOn) secousse = 1.3; foule.but = 0.8; if (L.touche) { L.w.x += hasard(1, 2); L.w.y += hasard(0.6, 1.8); }
-    if (m.v) { this.chute = true; this.attend = 1; } else if (!L.touche) dire(z === 'heaume' ? 'Pris au heaume' : 'Pris de face', 'tu restes en selle');
+    if (!this.on || m.n !== this.n || this.recu === m.n) return; this.recu = m.n; const z = ['ecu', 'heaume', 'torse', 'bras', 'jambe', 'cheval', 'glisse'].includes(m.z) ? m.z : 'ecu', f = clamp(+m.f || 0, 0, 2); maTenue.v = clamp(+m.t || 0) * MATENUE; const avant = this.ecu; this.ecu = clamp(m.e | 0, 0, 2); monEcu(); maTouche = { z, f }; menacer(null, 0); const pare = z === 'ecu' && !m.v;
+    if (z === 'glisse') { son.fer(null, 0.8); vibrerTout(0.4, 60); return; } if (z === 'ecu') pc.copyFrom(targe.position); else pc.set(z === 'heaume' ? tete.p.x : tete.p.x * 0.6 - 0.10, z === 'heaume' ? tete.p.y : tete.p.y - 0.47, -0.3); if (riv) { riv.l.briser(); volerBout(riv.l, 1); } if (z === 'cheval') { dire('Coup bas', `${this.nom} a touché ton cheval`); son.choc(pc, 0.6); return; }
+    eclater(pc, V(0, 0, 1), 3); son.choc(pc, 1, z === 'heaume'); if (this.ecu > avant) son.choc(null, 0.6); if (pare && xrOn) vibrer(monBras(), 1, 220); else vibrerTout(1, 200); if (!pare) noir.eclair = 0.34; if (!xrOn) secousse = pare ? 0.7 : 1.3; foule.but = 0.8; if (L.touche) { L.w.x += hasard(1, 2); L.w.y += hasard(0.6, 1.8); }
+    if (m.v) { this.chute = true; this.attend = 1; } else if (!L.touche) dire(pare ? 'Paré !' : z === 'heaume' ? 'Pris au heaume' : 'Pris de face', pare ? (this.ecu > avant ? (this.ecu === 2 ? 'ton écu vole en éclats' : 'ton écu se fend') : '') : 'tu restes en selle');
   },
   tomber() { // une fois croisés : ma propre lance a eu sa chance
     this.attend = null; terre(); carte({ t: 'Désarçonné', x: riv.vaincu ? 'Vous roulez tous les deux dans le sable.' : `${this.nom} t’envoie au sol.`, a: riv.A, b: [] });
   },
   finir() { // la passe est finie, des deux côtés
-    if (noir.fn) return; const moi = this.chute, lui = !!riv.vaincu; passe++; if (dernier && maTouche && !moi && !lui && maTouche.z !== 'glisse') dernier.x += maTouche.z === 'cheval' ? ` ${this.nom} a touché ton cheval.` : ` ${this.nom} t’a touché aussi.`;
+    if (noir.fn) return; const moi = this.chute, lui = !!riv.vaincu; passe++; if (dernier && maTouche && !moi && !lui && maTouche.z !== 'glisse') dernier.x += maTouche.z === 'cheval' ? ` ${this.nom} a touché ton cheval.` : maTouche.z === 'ecu' ? ' Ton écu a arrêté sa lance.' : ` ${this.nom} t’a touché aussi.`;
     if (moi || lui) { passe = 0; if (moi && lui) dernier = { t: 'Tous les deux au sol', x: 'Personne ne gagne la manche, on recommence.' }; else { this.score[moi ? 1 : 0]++; const fin = Math.max(...this.score) >= MANCHES; dernier = fin ? { t: moi ? `${this.nom} l’emporte` : 'Tu l’emportes', x: `${this.score[0]} manche${this.score[0] > 1 ? 's' : ''} à ${this.score[1]}.` } : { t: moi ? 'Manche perdue' : 'Manche gagnée', x: '' }; this.fini = fin; if (fin && !moi) son.victoire(); } }
     fondu(() => { if (!this.on) return; if (moi || lui) { maTenue.v = MATENUE; this.ecu = 0; ambiancer(this.heure()); mien.racine.setEnabled(true); ramasser(); this.chevalier(); } this.chute = false; placer(); });
   },
   /* ---------- montrer ce que je fais ---------- */
-  envoyer() { const n = performance.now(); if (!ligne.on || etat !== 'jeu' || mode !== 'duel' || n - (this.te || 0) < 24) return; this.te = n; ligne.montrer([this.n, s, v, tete.p.x, tete.p.y, tete.p.z, tete.f.x, tete.f.y, tete.f.z, L.p.x, L.p.y, L.p.z, L.dir.x, L.dir.y, L.dir.z, +lance.brisee]); },
+  envoyer() { const n = performance.now(); if (!ligne.on || etat !== 'jeu' || mode !== 'duel' || n - (this.te || 0) < 24) return; this.te = n; const _g3 = ecuCorps(); ligne.montrer([this.n, s, v, tete.p.x, tete.p.y, tete.p.z, tete.f.x, tete.f.y, tete.f.z, L.p.x, L.p.y, L.p.z, L.dir.x, L.dir.y, L.dir.z, +lance.brisee, _g3.x, _g3.y, _g3.z]); },
   /* le cavalier d'en face */
   vivre(dt) {
     const r = riv, c = r.ch, D = -(monde.position.z + face.position.z), g = ligne.frais ? ligne.geste : null; r.v = phase === 'charge' ? Math.min(V1, r.v + 3.4 * dt) : phase === 'passe' || phase === 'terre' ? (r.s < ECART - 10 ? Math.max(3.2, r.v - 1.6 * dt) : Math.max(0, r.v - 5 * dt)) : 0; r.s += r.v * dt;
@@ -61,8 +62,8 @@ const duel = {
     r.c.vivre(dt, r.v); if (phase === 'terre') face.position.z = -ECART + r.s; const v0 = Id.lueur.suivre(ligne.voix.niveau(), dt); Id.lueur.teindre(mVoix, ligne.autre); if (v0 > 0.05) mVoix.emissiveColor.scaleInPlace(2.2); plaqueAmi.placer(phase !== 'charge' || D > 16, 0, 3.55, 0); { const k = clamp(Math.abs(D) / 14, 1, 3); plaqueAmi.m.scaling.set(k, k, k); }
     if (c.libre) { c.choir(dt, (p, e) => { _c.copyFrom(p); _c.z += monde.position.z; son.chute(_c, e); souffler(p); }); return; }
     const k = 1 - Math.exp(-dt * 20); if (g) { c.pench += (clamp(Math.atan2(g[4], Math.max(0.4, g[5] - 1.72)), -0.6, 0.6) - c.pench) * k; _w.set(-g[7], -g[8], -g[9]); if (_w.lengthSquared() > 0.5) { c.regard = c.regard || V(0, 0, 1); B.Vector3.LerpToRef(c.regard, _w, k, c.regard); } _u.set(g[13], g[14], g[15]); if (_u.lengthSquared() < 0.5) _u.copyFrom(DEBOUT); _r.set(clamp(g[10], -0.7, 0.9), clamp(g[11], 1.2, 2.5), clamp(g[12], -0.8, 0.4)); } else { c.pench += (0 - c.pench) * k; _u.copyFrom(DEBOUT); _r.copyFrom(FOURREAU); }
-    B.Vector3.LerpToRef(r.dir, _u, k, r.dir); r.dir.normalize(); r.pg = r.pg || V(0.31, 1.95, -0.24); B.Vector3.LerpToRef(r.pg, _r, k, r.pg); c.asseoir(dt, { t: T, w: r.c.ph * TAU, g: r.c.g, poing: _r.copyFrom(r.pg), dir: r.dir, garde: r.gd }); r.l.poser(c.q.WR, r.dir);
-    if (phase !== 'charge' || r.vaincu || r.l.brisee) return; r.l.pointe(pa); B.Vector3.TransformCoordinatesToRef(pa, r.c.selle.computeWorldMatrix(true), pa); rig.computeWorldMatrix(true).invertToRef(_i); B.Vector3.TransformCoordinatesToRef(pa, _i, pa); r.touche = false; const x = r.dev.x, y = r.dev.y, p = r.pare; parer(r, pa, D); if (r.pare === 1 && p !== 1) ligne.tell({ k: 'pare', n: this.n, x: r.dev.x - x, y: r.dev.y - y });
+    B.Vector3.LerpToRef(r.dir, _u, k, r.dir); r.dir.normalize(); if (g && g.length > 19) { _w.set(clamp(g[17], -0.3, 0.5), clamp(g[18], -0.4, 0.45), clamp(g[19], -0.35, 0.15)); B.Vector3.LerpToRef(r.gd, _w, k, r.gd); } r.pg = r.pg || V(0.31, 1.95, -0.24); B.Vector3.LerpToRef(r.pg, _r, k, r.pg); c.asseoir(dt, { t: T, w: r.c.ph * TAU, g: r.c.g, poing: _r.copyFrom(r.pg), dir: r.dir, garde: r.gd }); r.l.poser(c.q.WR, r.dir);
+    if (phase !== 'charge' || r.vaincu || r.l.brisee || this.recu === this.n) { menacer(null, D); return; } r.l.pointe(pa); B.Vector3.TransformCoordinatesToRef(pa, r.c.selle.computeWorldMatrix(true), pa); rig.computeWorldMatrix(true).invertToRef(_i); B.Vector3.TransformCoordinatesToRef(pa, _i, pa); r.touche = false; const x = r.dev.x, y = r.dev.y, p = r.pare; menacer(D < 20 ? pa : null, D); parer(r, pa, D); if (r.pare === 1 && p !== 1) ligne.tell({ k: 'pare', n: this.n, x: r.dev.x - x, y: r.dev.y - y });
   },
   /* ---------- la carte dans le casque, avant d'entrer en lice ---------- */
   carteXR() {

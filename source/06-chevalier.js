@@ -8,12 +8,12 @@ const LIENS = [['P', 'C'], ['C', 'H'], ['C', 'SL'], ['C', 'SR'], ['SL', 'SR'], [
 class Chevalier {
   constructor(A, parent, o = {}) {
     this.A = A; this.selle = parent; this.racine = noeud('chevalier', parent); this.q = {}; this.libre = false; for (const k of ART) this.q[k] = V(...REPOS[k]);
-    const R = this.racine, d = mat('surcot', { t: drap(A), r: 0.9, deux: true }), ac = M.acier; this.m = {}; const G = A.gros || 1, m = this.m, P = x => porte(x);
+    const R = this.racine, d = avecRelief(mat('surcot', { t: drap(A), r: 0.9, deux: true }), TISSU_R, 0.55), ac = M.acier; this.m = {}; const G = A.gros || 1, m = this.m, P = x => porte(x);
     if (!o.jambes) {
       m.torse = P(membre('torse', [[-0.13, 0.10, 0.08], [-0.09, 0.175, 0.13], [0, 0.178, 0.135], [0.12, 0.165, 0.125], [0.26, 0.195, 0.155], [0.38, 0.205, 0.155], [0.47, 0.165, 0.12], [0.52, 0.10, 0.09], [0.56, 0.075, 0.075]].map(r => [r[0], r[1] * G, r[2] * G]), d, 22, { p: R, ru: 2, rv: 1.6 }));
       { const c = boite('ceinture', 0, 0, 0, 0, 0, 0); c.dispose(); const b = membre('ceinture', [[0.085, 0.17, 0.13], [0.09, 0.178, 0.138], [0.125, 0.176, 0.136], [0.13, 0.168, 0.128]].map(r => [r[0], r[1] * G, r[2] * G]), M.cuir, 22, { p: m.torse }); }
       m.jupon = P(peau('jupon', [[0.08, 0.17, 0.13], [-0.04, 0.21, 0.17], [-0.16, 0.27, 0.23], [-0.27, 0.32, 0.27]].map(r => ({ c: [0, r[0], 0], a: r[1] * G, b: r[2] * G })), 26, { mat: d, p: m.torse, ru: 3, rv: 1.6 }));
-      { const g = membre('gorgerin', [[0.44, 0.12, 0.11], [0.50, 0.125, 0.115], [0.56, 0.095, 0.10], [0.62, 0.088, 0.095]], ac, 18, { p: m.torse }); P(g); }
+      { const g = membre('gorgerin', [[0.44, 0.12, 0.11], [0.50, 0.125, 0.115], [0.56, 0.095, 0.10], [0.62, 0.088, 0.095]], MAILLES, 18, { p: m.torse, ru: 9, rv: 26 }); P(g); }
       // heaume : tonneau à arête, vue noire, croix de laiton
       const h = m.heaume = noeud('heaume', R); const hp = lisse([[-0.175, 0.125, 0.135], [-0.12, 0.128, 0.142], [-0.02, 0.127, 0.145], [0.06, 0.122, 0.138], [0.12, 0.102, 0.114], [0.158, 0.062, 0.068], [0.172, 0.004, 0.004]], 3);
       const hm = this.hm = P(peau('heaume', hp.map(r => ({ c: [0, r[0], 0], a: r[1], b: r[2] })), 26, { mat: ac, p: h })); { const p = hm.getVerticesData('position'); for (let i = 0; i < p.length; i += 3) if (p[i + 2] < 0) p[i + 2] -= 0.045 * Math.pow(Math.max(0, 1 - Math.abs(p[i]) / 0.11), 1.2) * doux((0.16 - p[i + 1]) / 0.12); const n = []; B.VertexData.ComputeNormals(p, hm.getIndices(), n); hm.setVerticesData('position', p); hm.setVerticesData('normal', n); }
@@ -80,7 +80,7 @@ class Chevalier {
   }
   remettre() { if (this.libre) { this.libre = false; this.racine.parent = this.selle; this.racine.position.setAll(0); this.pv = null; } this.recul = this.vr = this.pench = 0; }
 }
-const ZERO = V(), PEAUM = mat('visage', { c: '#ffffff', r: 0.7 }), COUDE_G = V(-1, -0.7, 0.5), COUDE_D = V(0.9, -0.8, 0.9);
+const MAILLES = mat('mailles', { t: MAILLE_T, m: 1, r: 0.42, env: 1.2 }), ZERO = V(), PEAUM = mat('visage', { c: '#ffffff', r: 0.7 }), COUDE_G = V(-1, -0.7, 0.5), COUDE_D = V(0.9, -0.8, 0.9);
 function gant(p, d = 1) { /* d = 1 : main gauche, -1 : main droite */ const L = [membre('manchette', [[-0.075, 0.052, 0.054], [-0.03, 0.040, 0.042], [0.0, 0.036, 0.034]], null, 12), boite('dos', 0.082, 0.085, 0.042, 0, 0.045, 0.012)]; for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) { const f = boite('d', 0.019, 0.042, 0.024, -0.031 + i * 0.0205, 0.098 - k * 0.004, k ? -0.030 : -0.004); f.rotation.x = k ? 2.0 : 0.9; L.push(f); } const t = boite('pouce', 0.02, 0.06, 0.022, d * 0.045, 0.045, -0.018); t.rotation.set(0.5, 0, -0.3 * d); L.push(t); return fondre(L, M.sombre, p); }
 const fissure = (x, y) => y * 0.85 + x * 0.75 + 0.035 + 0.030 * Math.sin(x * 52) + 0.018 * Math.sin(x * 131 + 1); // ligne de brisure de l'écu : ce qui reste est au-dessus
 function paveMesh(A, p, k = 1, part = 0) { // part : 0 entier, 1 ce qui reste une fois fendu, -1 l'éclat qui part
@@ -90,7 +90,8 @@ function paveMesh(A, p, k = 1, part = 0) { // part : 0 entier, 1 ce qui reste un
   return maille('écu', P, I, U, { mat: A.ecuM, p });
 }
 /* le visage sous le heaume, avec sa cale de lin */
-const TETE = (() => { const e = (c, r, k, m = 0) => ({ c, r, k, m }), L = [e([0, 0.035, 0.012], [0.080, 0.094, 0.098], 0.04), e([0, -0.050, -0.016], [0.057, 0.066, 0.070], 0.05), e([0.036, -0.008, -0.052], [0.026, 0.024, 0.026], 0.03, 1), e([0, 0.012, -0.090], [0.011, 0.028, 0.014], 0.018), e([0, -0.016, -0.100], [0.017, 0.012, 0.015], 0.014), e([0.028, 0.040, -0.074], [0.028, 0.010, 0.016], 0.02, 1), e([0, -0.052, -0.080], [0.025, 0.011, 0.012], 0.015), e([0, -0.094, -0.058], [0.026, 0.020, 0.022], 0.03), e([0, -0.13, 0.015], [0.052, 0.07, 0.055], 0.04)];
+const TETE_V = [], TETE = (() => { const e = (c, r, k, m = 0) => ({ c, r, k, m }), L = [e([0, 0.035, 0.012], [0.080, 0.094, 0.098], 0.04), e([0, -0.050, -0.016], [0.057, 0.066, 0.070], 0.05), e([0.036, -0.008, -0.052], [0.026, 0.024, 0.026], 0.03, 1), e([0, 0.012, -0.090], [0.011, 0.028, 0.014], 0.018), e([0, -0.016, -0.100], [0.017, 0.012, 0.015], 0.014), e([0.028, 0.040, -0.074], [0.028, 0.010, 0.016], 0.02, 1), e([0, -0.052, -0.080], [0.025, 0.011, 0.012], 0.015), e([0, -0.094, -0.058], [0.026, 0.020, 0.022], 0.03), e([0, -0.13, 0.015], [0.052, 0.07, 0.055], 0.04)];
+  TETE_V.push(...L);
   const f = (x, y, z) => { let d = 9; for (const p of L) d = fondu3(d, volume(p, x, y, z), p.k); return -fondu3(-d, Math.hypot(Math.abs(x) - 0.031, (y - 0.018) * 1.4, z + 0.098) - 0.017, 0.012); }, t = tanner(f, [-0.10, -0.17, -0.13], [0.10, 0.14, 0.13], 0.0085); const c = []; for (let i = 0; i < t.P.length; i += 3) { const x = t.P[i], y = t.P[i + 1], z = t.P[i + 2], v = Math.hypot(x / 0.060, (y + 0.028) / 0.082), peau = z < -0.02 && v < 1; let q = peau ? [0.62, 0.36, 0.24] : [0.72, 0.66, 0.54]; if (peau && Math.hypot(x / 0.026, (y + 0.052) / 0.008) < 1) q = [0.42, 0.16, 0.12]; if (peau && y < -0.03 && Math.hypot(x / 0.05, (y + 0.072) / 0.045) > 0.62 && y < -0.045) q = null; if (peau && Math.abs(y - 0.040) < 0.007 && Math.abs(Math.abs(x) - 0.030) < 0.020) q = [0.10, 0.06, 0.04]; c.push(...(q || [-1, 0, 0]), 1); } return { ...t, c }; })(); // -1 : là où pousse la barbe
 /* ============================================================
    LA LANCE : 3,55 m, garde d'acier, elle se brise

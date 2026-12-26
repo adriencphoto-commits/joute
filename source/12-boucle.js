@@ -2,7 +2,7 @@
    BOUCLE
    ============================================================ */
 const regard = V(0, 0, -1), voulu = V(); let vPhase = '', dernT = performance.now();
-const mesure = { n: 0, t: 0, q: 0, calme: 2, raz() { this.n = this.t = 0; this.calme = 2; }, voir(d) { if (d > 0.4) return; this.n++; this.t += d; if (this.t < 1.5) return; const f = this.n / this.t; this.n = this.t = 0; if (this.calme-- > 0) return; if (f < (xrOn ? 62 : 42) && this.q < 3) { this.q++; this.calme = 1; this.appliquer(); } }, appliquer() { const q = this.q; if (q >= 1) ombre.getShadowMap().refreshRate = 2; if (q >= 2) { sun.shadowEnabled = false; } if (xrOn) try { xr.baseExperience.sessionManager.session.renderState.baseLayer.fixedFoveation = 1; } catch (e) { } else engine.setHardwareScalingLevel(NET * [1, 1.15, 1.4, 1.9][q]); } };
+const mesure = { n: 0, t: 0, q: 0, calme: 2, raz() { this.n = this.t = 0; this.calme = 2; }, voir(d) { if (d > 0.4) return; this.n++; this.t += d; if (this.t < 1.5) return; const f = this.n / this.t; this.n = this.t = 0; if (this.calme-- > 0) return; if (f < (xrOn ? 62 : 42) && this.q < 3) { this.q++; this.calme = 1; this.appliquer(); } }, appliquer() { const q = this.q; if (q >= 1) ombre.getShadowMap().refreshRate = 2; if (q >= 2) { sun.shadowEnabled = false; if (herbe.touffes) herbe.touffes.setEnabled(false); } if (q >= 3) herbe.groupes.slice(4).forEach(g => g.n.setEnabled(false)); if (xrOn) try { xr.baseExperience.sessionManager.session.renderState.baseLayer.fixedFoveation = 1; } catch (e) { } else engine.setHardwareScalingLevel(NET * [1, 1.15, 1.4, 1.9][q]); } };
 function camera(dt) {
   const port = engine.getRenderWidth() < engine.getRenderHeight(); cam.fovMode = port ? B.Camera.FOVMODE_HORIZONTAL_FIXED : B.Camera.FOVMODE_VERTICAL_FIXED;
   if (etat === 'accueil') { // contre-plongée sur le chevalier au galop
@@ -18,18 +18,18 @@ function pas(dt) {
   T += dt; if (phase !== vPhase) { vPhase = phase; drawRang(); }
   if (etat === 'jeu' && !enPause) tp += dt; if (riv && riv.vaincu && etat === 'jeu' && phase !== 'revoir') lentBut = tp > 1.35 ? 1 : 0.16; lent = vers(lent, lentBut, lentBut < 1 ? 14 : 3.2, dt); const d = enPause ? 0 : dt * lent; Tj += d;
   if (etat === 'jeu') {
-    if (phase === 'arme' && xrOn && !enPause) { if (L.deux === 2) { attente += dt; if (attente > 0.7) { attente = 0; mode === 'duel' ? duel.dire(true) : sonner(); } } else { attente = 0; if (mode === 'duel' && duel.pret && !duel.depart) duel.dire(false); } }
+    if (phase === 'arme' && xrOn && !enPause) { if (L.deux) { attente += dt; if (attente > 0.7) { attente = 0; mode === 'duel' ? duel.dire(true) : sonner(); } } else { attente = 0; if (mode === 'duel' && duel.pret && !duel.depart) duel.dire(false); } }
     if (phase === 'sonne' && tp > 1.3) { phase = 'charge'; tp = 0; }
     const D = riv ? -(monde.position.z + face.position.z) : 46 - monde.position.z;
     if (duel.on && duel.attend && (D < -0.5 || phase !== 'charge')) duel.tomber(); if (phase === 'terre' && duel.on && tp > 5 && !noir.fn) duel.finir();
-    if (phase === 'charge') { v = Math.min(V1, v + 3.4 * d); if (D < -3.2) { phase = 'passe'; tp = riv && riv.vaincu ? tp : 0; if (!dernier || (!L.touche && mode !== 'quintaine')) dernier = rate(); if (mode === 'tournoi' && dernier && maTouche) dernier.x += maTouche.z === 'tete' ? ' Il t’a touché au heaume.' : ' Tu as encaissé sa lance.'; } }
+    if (phase === 'charge') { v = Math.min(V1, v + 3.4 * d); if (D < -3.2) { phase = 'passe'; tp = riv && riv.vaincu ? tp : 0; if (!dernier || (!L.touche && mode !== 'quintaine')) dernier = rate(); if (mode === 'tournoi' && dernier && maTouche) dernier.x += maTouche.z === 'ecu' ? ' Ton écu a arrêté sa lance.' : maTouche.z === 'devie' ? ' Tu as dévié sa lance et il a vacillé.' : maTouche.z === 'rien' ? ' Tu as esquivé sa lance.' : ` Il t’a touché ${maTouche.ou}.`; } }
     else if (phase === 'passe') { v = s < ECART - 10 ? Math.max(3.2, v - 1.6 * d) : Math.max(0, v - 5 * d); if (tp > (riv && riv.vaincu ? 4.6 : 2.3) && !noir.fn) finPasse(); } else if (phase !== 'sonne') v = 0;
     L.D = D; if (phase !== 'sacre' && phase !== 'terre' && phase !== 'revoir') { s += v * d; monde.position.z = s; if (riv) face.position.z = -ECART + riv.s; }
   } else if (riv) { const v2 = 0.42; riv.zz = 1; if (riv.s > 64 && !noir.fn) fondu(() => { if (etat === 'accueil') riv.s = 8; }); face.position.z = -ECART + riv.s; monde.position.z = xrOn ? 0 : -face.position.z; if (xrOn && riv.s > ECART + 6) riv.s = 8; dtV = dt * v2; }
   const dr = etat === 'accueil' ? dt * (xrOn ? 0.8 : 0.42) : d;
   if (!xrOn) camera(dt);
   mien.vivre(d, v); jambes.asseoir(d, { w: mien.ph * TAU, g: mien.g }); if (riv && phase !== 'sacre' && phase !== 'revoir') { if (duel.on) duel.vivre(Math.min(dr, 0.05)); else vivreRival(Math.min(dr, 0.05)); } quint.vivre(d);
-  if (lance.racine.isEnabled()) { porterLance(Math.max(1e-4, Math.min(d, 0.05) || 1e-4)); if (phase === 'charge') { frapper(); if (duel.on) duel.porter(); } } else mesMains();
+  if (lance.racine.isEnabled()) { porterLance(Math.max(1e-4, Math.min(d, 0.05) || 1e-4)); if (phase === 'charge') { frapper(); if (duel.on) duel.porter(); } } else { porterEcu(Math.max(1e-4, d)); mesMains(); }
   if (phase === 'charge' || (phase === 'passe' && mode === 'tournoi')) film.noter(); if (phase === 'revoir') film.jouer(dt);
   if (TACTILE && !xrOn && etat === 'jeu') montrerGarde();
   // repère de visée
@@ -56,7 +56,7 @@ if (/github\.io$/.test(location.hostname)) for (const [rel, href] of [['manifest
 vitrine(); drawRang(); foule.joie = 0.3;
 scene.executeWhenReady(() => { $('charge') && $('charge').remove(); }); setTimeout(() => $('charge') && $('charge').remove(), 6000);
 engine.runRenderLoop(() => scene.render());
-self.joute = { cfg, incline, ecouterInclinaison, icone(n) { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.fillStyle = C.gueules; g.fillRect(0, 0, n, n); ecu(g, n * 0.24, n * 0.18, n * 0.52, { ...MOI, c: ['#a3202c', '#f0e2c0'] }, C.or); return c.toDataURL('image/png'); }, film, ambiancer, estoquer, pieces, get D() { return L.D; }, pas, scene, engine, vise, L, sonner, entrer, cam, tete, mains, get riv() { return riv; }, get phase() { return phase; }, get etat() { return etat; }, get dernier() { return dernier; }, get maTenue() { return maTenue.v; }, get s() { return s; }, face, monde, rig, stop: b => { arret = b; }, get carte() { return courante; }, mesure, entrerVR, duel, ligne, terre, get xrOn() { return xrOn; }, get lance() { return lance; } };
+self.joute = { cfg, bouc, targe, menace, lieu, dansEcu, get maTouche() { return maTouche; }, get ecuDe() { return etatEcu(); }, incline, ecouterInclinaison, icone(n) { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.fillStyle = C.gueules; g.fillRect(0, 0, n, n); ecu(g, n * 0.24, n * 0.18, n * 0.52, { ...MOI, c: ['#a3202c', '#f0e2c0'] }, C.or); return c.toDataURL('image/png'); }, film, ambiancer, estoquer, pieces, get D() { return L.D; }, pas, scene, engine, vise, L, sonner, entrer, cam, tete, mains, get riv() { return riv; }, get phase() { return phase; }, get etat() { return etat; }, get dernier() { return dernier; }, get maTenue() { return maTenue.v; }, get s() { return s; }, face, monde, rig, stop: b => { arret = b; }, get carte() { return courante; }, mesure, entrerVR, duel, ligne, terre, get xrOn() { return xrOn; }, get lance() { return lance; } };
 }
 </script>
 </body>
