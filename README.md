@@ -23,7 +23,7 @@ Sur téléphone : le pouce droit vise et se relâche pour l'estoc, le pouce gauc
 - `index.html` : le jeu complet, en une seule page (c'est elle qui est en ligne)
 - `version.json` : numéro de version
 - `manifest.webmanifest`, `icone-*.png` : installation sur l'écran d'accueil
-- `sons/` : foule, ovation, chute en armure, lance brisée, hennissement et musique du tournoi, créés avec ElevenLabs (elevenlabs.io), offre gratuite, usage non commercial
+- `sons/` : sabot, foule, ovation, chute en armure, lance brisée, hennissement et musique du tournoi, créés avec ElevenLabs (elevenlabs.io), offre gratuite, usage non commercial
 - `source/` : le code d'origine, rangé par parties
 - `construire.py` : fabrique `index.html` et `version.json` à partir de `source/` (`python3 construire.py`)
 
