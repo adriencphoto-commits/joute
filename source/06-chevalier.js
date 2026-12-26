@@ -29,7 +29,7 @@ class Chevalier {
     for (const s of ['L', 'R']) { m['cu' + s] = P(membre('cuissot', [[-0.04, 0.07, 0.07], [0.05, 0.095, 0.095], [0.25, 0.082, 0.085], [0.42, 0.066, 0.068]], ac, 12, { p: R })); m['ge' + s] = P(boule('genouillère', 0.155, 0.15, 0.16, ac, R, 12)); m['gr' + s] = P(membre('grève', [[0, 0.062, 0.064], [0.10, 0.066, 0.076], [0.26, 0.052, 0.056], [0.40, 0.046, 0.048]], ac, 12, { p: R })); m['so' + s] = P(membre('soleret', [[-0.07, 0.036, 0.04], [0, 0.050, 0.052], [0.10, 0.050, 0.040], [0.19, 0.034, 0.024], [0.26, 0.006, 0.008]], M.sombre, 10, { p: R })); }
     this.l = {}; for (const [a, b, k] of LIENS) this.l[a + b] = k || B.Vector3.Distance(this.q[a], this.q[b]); this.haut = V(); this.arr = V(0, 0, 1); this.recul = 0; this.vr = 0; this.pench = 0; this.eg = V(-0.27, 2.0, -0.30); this.en = V(-0.40, 0.06, -1).normalize(); this.perdu = { ecu: 0 }; this.ex = V(1, 0, 0); this.ey = V(0, 1, 0); this.reparer(); this.placer();
   }
-  reparer() { this.perdu = { ecu: 0 }; if (this.ecus) { this.voirEcu(0); this.m.visage.setEnabled(false); } }
+  reparer() { this.perdu = { ecu: 0 }; if (this.ecus) { this.voirEcu(0); this.m.visage.setEnabled(false); this.m.epL.setEnabled(true); this.m.cimier && this.m.cimier.setEnabled(true); } }
   voirEcu(n) { this.perdu.ecu = n; this.ecus[0].setEnabled(n === 0); this.ecus[1].setEnabled(n === 1); this.ecus[2].setEnabled(false); }
   cimier(A, h, d) {
     const k = A.cimier, L = []; let m = M.laiton;

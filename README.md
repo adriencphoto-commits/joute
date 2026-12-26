@@ -5,18 +5,18 @@ Duel à cheval à la lance en réalité virtuelle (Meta Quest), ou à jouer sur 
 **Jouer : https://adriencphoto-commits.github.io/joute/**
 
 - La lance dans une main, l'écu dans l'autre : il faut frapper et se protéger dans la même passe
-- Un cercle montre où sa lance va frapper, rouge à découvert, bleu quand l'écu est en place. De face, l'écu arrête le coup et s'abîme ; de biais, il le dévie et l'adversaire vacille
+- Un cercle montre où sa lance va frapper, rouge à découvert, bleu quand l'écu est en place. L'écu arrête le coup et s'abîme ; tenu de biais (en VR) ou levé au tout dernier moment (à l'écran), il dévie la lance et l'adversaire vacille
 - À deux en ligne avec un code à six chiffres et la voix, en VR ou à l'écran, en deux manches gagnantes
 - L'estoc : pousser la lance juste avant le choc, quand le cercle se referme sur le repère
 - L'adversaire change de garde : son écu protège une zone et en découvre une autre
 - L'armure s'abîme : écu fendu puis brisé, épaulière, cimier, heaume arraché
 - Cinq duels, chacun avec sa difficulté (lance de chêne, cheval nerveux, soleil de face, finale de nuit)
-- Après une victoire, la scène du coup se rejoue en miniature, à prendre en main et à rembobiner
+- Après chaque passe, gagnée, perdue ou ratée, les deux coups sont rejoués au ralenti avec ce que chacun a donné, à tourner et à rembobiner
 - Une quintaine pour s'entraîner
 
 En VR : serrer la manette sur la lance pour partir (main droite ou gauche au choix dans les réglages), l'écu suit l'autre manette, A ou X pour se recentrer, B ou Y pour la pause.
 
-Sur téléphone : le pouce droit vise et se relâche pour l'estoc, le pouce gauche porte l'écu. On peut aussi esquiver en penchant le téléphone (réglages). Au clavier et à la souris : la souris vise, un clic donne l'estoc, les flèches ou ZQSD portent l'écu, espace esquive. Le jeu s'installe sur l'écran d'accueil.
+À l'écran, on joue derrière son chevalier et le temps ralentit à l'approche. Sur téléphone : glisser pour viser un point de son corps, toucher « Frappe » quand le cercle se referme, et choisir la hauteur de l'écu (tête, buste, ventre). À la souris : viser, cliquer pour frapper, flèches haut et bas pour l'écu, espace pour esquiver. La toute première charge se joue pas à pas. Le jeu s'installe sur l'écran d'accueil.
 
 ## Fichiers
 

@@ -20,6 +20,8 @@ function carte(o) {
   const e = $('carte'); e.hidden = !o || etat === 'accueil'; bann.setEnabled(false); if (e.hidden) return; e.replaceChildren();
   const h = document.createElement('header'); if (o.a) { const c = document.createElement('canvas'); c.width = 174; c.height = 216; ecu(c.getContext('2d'), 5, 4, 164, o.a); h.append(c); } h.append(Object.assign(document.createElement('h2'), { textContent: o.t })); e.append(h);
   if (o.x) e.append(Object.assign(document.createElement('p'), { textContent: o.x }));
+  for (const [n, t, ok] of o.c || []) { const d = Object.assign(document.createElement('p'), { className: 'coup ' + ['ko', 'moyen', 'ok'][ok] }); d.append(Object.assign(document.createElement('b'), { textContent: n }), t); e.append(d); }
+  if (o.c && o.x) e.append(e.querySelector('p:not(.coup)'));
   for (const [n, k] of o.j || []) { const d = Object.assign(document.createElement('div'), { className: 'jauge' }), i = document.createElement('i'); i.style.setProperty('--v', clamp(k) * 100 + '%'); d.append(n, i); e.append(d); }
   if (o.temps) { const i = Object.assign(document.createElement('input'), { type: 'range', id: 'temps', min: 0, max: 1000, value: 0 }); i.setAttribute('aria-label', 'Remonter le temps'); i.oninput = () => { film.main = 1; film.aller(i.value / 1000); }; e.append(i); }
   const p = Object.assign(document.createElement('div'), { className: 'pile' }); for (const [t, f, fort] of o.b || []) { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: t, className: fort ? 'fort' : '' }); b.onclick = () => { son.init(); son.clic(); f(); }; p.append(b); } e.append(p);
@@ -28,6 +30,7 @@ let zones = [];
 function peindre() { // la carte, version casque
   const o = courante, g = annT.getContext(), W = PX.w, H = PX.h, X = 74; if (!o) return; zones = []; g.clearRect(0, 0, W, H); g.fillStyle = C.gueules; g.beginPath(); g.moveTo(10, 0); g.lineTo(W - 10, 0); g.lineTo(W - 10, H - 6); g.lineTo(W / 2, H - 46); g.lineTo(10, H - 6); g.fill(); g.strokeStyle = 'rgba(243,230,198,.4)'; g.lineWidth = 3; g.strokeRect(34, -10, W - 68, H - 64);
   let x = X, y = 112; if (o.a) { ecu(g, X, 44, 118, o.a); x += 156; } g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = C.os; let z = 104; g.font = `700 ${z}px ${TITRE}`; while (g.measureText(o.t).width > W - x - X && z > 50) g.font = `700 ${z -= 4}px ${TITRE}`; g.fillText(o.t, x, y); y = o.a ? 250 : 220;
+  for (const [n, t, ok] of o.c || []) { g.font = `400 46px ${TEXTE}`; g.fillStyle = C.doux; g.fillText(n, X, y); g.font = `600 48px ${TEXTE}`; g.fillStyle = ok === 2 ? C.os : ok ? C.or : '#ff9d86'; g.fillText(t, X + 220, y); y += 60; } if (o.c) y += 8;
   if (o.x) { g.font = `400 50px ${TEXTE}`; let l = ''; for (const m of o.x.split(' ')) { if (g.measureText(l + m).width > W - 2 * X) { g.fillText(l, X, y); y += 58; l = ''; } l += m + ' '; } g.fillText(l, X, y); y += 66; }
   for (const [i, [n, k]] of (o.j || []).entries()) { g.font = `600 42px ${TEXTE}`; g.fillStyle = C.os; g.fillText(n, X, y); g.fillStyle = C.sombre; g.fillRect(X + 260, y - 15, W - 2 * X - 260, 28); g.fillStyle = i ? C.or : C.os; g.fillRect(X + 260, y - 15, (W - 2 * X - 260) * clamp(k), 28); y += 58; }
   const bt = (x, y, w, h, t, f, fort, on) => { const i = zones.length, c = mains.some(m => m.chaud === i); g.fillStyle = fort || on ? (c && !on ? '#fff' : C.os) : c ? '#b52a38' : C.sombre; g.fillRect(x, y, w, h); g.fillStyle = fort || on ? C.encre : C.os; g.textAlign = 'center'; let z = 46; g.font = `600 ${z}px ${TEXTE}`; while (g.measureText(t).width > w - 24 && z > 26) g.font = `600 ${z -= 2}px ${TEXTE}`; g.fillText(t, x + w / 2, y + h / 2 + 2); g.textAlign = 'left'; zones.push({ x, y, w, h, f }); };
@@ -92,7 +95,7 @@ function reprendre() { enPause = false; carte(null); if (phase === 'arme') carte
 /* ---------- écran ---------- */
 function appliquer() { son.regler(!!cfg.son); garder(); }
 function drawRang() {
-  $('menu').hidden = etat !== 'accueil'; $('stop').hidden = etat !== 'jeu' || phase === 'terre' || phase === 'sacre' || phase === 'revoir' || enPause; { const enCharge = etat === 'jeu' && TACTILE && !enPause && ['sonne', 'charge', 'passe'].includes(phase); if (!enCharge || phase === 'passe') $('pouces').hidden = true; $('garde').hidden = !(enCharge && mode === 'tournoi' && riv && !riv.vaincu && phase !== 'passe'); }
+  $('menu').hidden = etat !== 'accueil'; $('stop').hidden = etat !== 'jeu' || phase === 'terre' || phase === 'sacre' || phase === 'revoir' || enPause; { const enCharge = etat === 'jeu' && !xrOn && !enPause && ['sonne', 'charge'].includes(phase) && !maChute; $('garde').hidden = !(enCharge && mode === 'tournoi' && riv && !riv.vaincu); $('ecus').hidden = !(enCharge && mode !== 'quintaine'); $('frappe').hidden = $('glisse').hidden = !(enCharge && TACTILE); if (!enCharge) $('lecon').hidden = true; }
   $('v-duel').hidden = !vueDuel || dansReglages; $('v-accueil').hidden = dansReglages || vueDuel; $('v-regl').hidden = !dansReglages; $('rang').hidden = dansReglages || vueDuel; $('titre').textContent = dansReglages ? 'Réglages' : vueDuel ? 'À deux' : 'Joute';
   $('sous').textContent = dansReglages ? '' : memo.sacre && !memo.rang ? 'La couronne est à toi. Remets-la en jeu.' : memo.rang ? `Prochain adversaire : ${RIVAUX[memo.rang].nom} ${RIVAUX[memo.rang].dit}.` : 'Une lance, une barrière, un cavalier qui arrive en face. Cinq chevaliers à désarçonner.';
   $('rang').replaceChildren(...RIVAUX.map((A, i) => { const f = document.createElement('figure'), c = document.createElement('canvas'); c.width = 124; c.height = 154; ecu(c.getContext('2d'), 4, 3, 116, A); if (i < memo.rang) f.className = 'ko'; f.append(c, Object.assign(document.createElement('figcaption'), { textContent: A.nom })); return f; }));
@@ -100,22 +103,43 @@ function drawRang() {
   if (vueDuel && !dansReglages) drawDuel();
 }
 $('b-tournoi').onclick = () => entrer('tournoi', memo.rang); $('b-quintaine').onclick = () => entrer('quintaine'); $('b-vr').onclick = entrerVR; $('b-regl').onclick = () => { dansReglages = true; drawRang(); }; $('b-retour').onclick = () => { dansReglages = false; drawRang(); }; $('stop').onclick = pause;
-/* le pouce droit vise et donne l'estoc en se levant, le gauche porte l'écu */
-const doigt = { id: null, x: 0, y: 0 }, gauche = { id: null, x: 0, y: 0 }, pince = new Map();
+/* un doigt glisse n'importe où pour viser ; une touche brève, ou le bouton, donne l'estoc */
+const doigt = { id: null, x: 0, y: 0, t: 0, d: 0 }, pince = new Map();
 const ecartPince = () => { const [a, b] = [...pince.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
 toile.addEventListener('pointerdown', e => {
   son.init(); try { toile.setPointerCapture(e.pointerId); } catch (x) { }
   if (phase === 'revoir') { pince.set(e.pointerId, { x: e.clientX, y: e.clientY }); film.tenu = 1; film.pince = pince.size === 2 ? { d: ecartPince(), e: film.ech } : null; return; }
   if (e.pointerType === 'mouse') { if (e.button === 0) estoquer(); return; }
-  const g = mode === 'tournoi' && e.clientX < innerWidth * 0.45; $('pouces').classList.add(g ? 'g' : 'd'); if (g && gauche.id === null) { gauche.id = e.pointerId; gauche.x = e.clientX; gauche.y = e.clientY; } else if (doigt.id === null) { doigt.id = e.pointerId; doigt.x = e.clientX; doigt.y = e.clientY; }
+  vise.souris = null; if (doigt.id === null) Object.assign(doigt, { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), d: 0 });
 });
 toile.addEventListener('pointermove', e => {
-  if (phase === 'revoir') { const p = pince.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (film.pince) film.ech = clamp(film.pince.e * ecartPince() / Math.max(30, film.pince.d), 0.6, 2.6); else film.tourner(dx * 0.009, dy * 0.006); return; }
-  if (e.pointerType === 'mouse') { vise.x = e.clientX / innerWidth * 2 - 1; vise.y = 1 - e.clientY / innerHeight * 2; return; }
-  if (e.pointerId === gauche.id) { const f = Math.tan(cam.fov / 2), m = 2.3 * f / (innerWidth < innerHeight ? innerWidth : innerHeight); bouc.x += (e.clientX - gauche.x) * m; bouc.y -= (e.clientY - gauche.y) * m; bouc.x = clamp(bouc.x, -0.42, 0.42); bouc.y = clamp(bouc.y, -0.46, 0.14); gauche.x = e.clientX; gauche.y = e.clientY; return; }
-  if (e.pointerId !== doigt.id) return; const k = 1.35; vise.x = clamp(vise.x + (e.clientX - doigt.x) / innerWidth * 2 * k, -1, 1); vise.y = clamp(vise.y - (e.clientY - doigt.y) / innerHeight * 2 * k, -1, 1); doigt.x = e.clientX; doigt.y = e.clientY;
+  if (phase === 'revoir') { const p = pince.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (film.pince) film.ech = clamp(film.pince.e * ecartPince() / Math.max(30, film.pince.d), 0.6, 3.2); else film.tourner(dx * 0.009, dy * 0.006); return; }
+  if (e.pointerType === 'mouse') { vise.souris = [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2]; return; }
+  if (e.pointerId !== doigt.id) return; const dx = e.clientX - doigt.x, dy = e.clientY - doigt.y, k = 1.9 / Math.min(innerWidth, innerHeight); doigt.x = e.clientX; doigt.y = e.clientY; doigt.d += Math.hypot(dx, dy); vise.ax += dx * k; vise.ay -= dy * k; vise.bouge = T; if (doigt.d > 24) $('glisse').classList.add('vu');
 });
-for (const n of ['pointerup', 'pointercancel']) toile.addEventListener(n, e => { pince.delete(e.pointerId); film.pince = null; if (!pince.size) film.tenu = null; if (e.pointerId === gauche.id) { gauche.id = null; return; } if (e.pointerId !== doigt.id) return; doigt.id = null; if (n === 'pointerup' && phase === 'charge' && L.D < 13) estoquer(); });
+for (const n of ['pointerup', 'pointercancel']) toile.addEventListener(n, e => { pince.delete(e.pointerId); film.pince = null; if (!pince.size) film.tenu = null; if (e.pointerId !== doigt.id) return; doigt.id = null; if (n === 'pointerup' && doigt.d < 12 && performance.now() - doigt.t < 260) frappe(); });
+const frappe = () => { if (phase === 'charge' && L.D < 15) estoquer(); };
+$('frappe').addEventListener('pointerdown', e => { e.preventDefault(); son.init(); frappe(); });
+[...$('ecus').children].forEach((b, i) => b.addEventListener('pointerdown', e => { e.preventDefault(); son.init(); leverEcu(i); }));
+/* l'état des commandes, à chaque image */
+function commandes() {
+  if (!$('ecus').hidden) [...$('ecus').children].forEach((b, i) => { const c = (i === bouc.niv ? 'on ' : '') + (i === bouc.vise ? (bouc.couvre ? 'paré ' : 'vise ') : '') + (etatEcu() === 2 ? 'nu' : ''); if (b.className !== c) { b.className = c; b.setAttribute('aria-pressed', i === bouc.niv); } });
+  if (!$('frappe').hidden) { const f = $('frappe'), te = vise.te, c = Tj - L.te < 0.6 ? 'fait' : te < 0.06 ? 'top' : te < 1.2 ? 'pret' : ''; if (f.className !== c) f.className = c; f.firstElementChild.style.transform = `scale(${1 + 0.8 * clamp(te / 1.2)})`; }
+}
+/* la première charge se joue pas à pas : le temps s'arrête tant que le geste n'est pas fait */
+const lecon = {
+  n: 9, t: 0, ok: 0, debut() { $('glisse').className = memo.lecon > 2 ? 'vu' : ''; this.n = !xrOn && mode === 'tournoi' && !memo.lecon ? 0 : 9; this.t = this.ok = 0; $('lecon').hidden = true; },
+  fin() { if (this.n < 9 || (memo.lecon && memo.lecon < 4)) { memo.lecon++; garder(); } this.n = 9; $('lecon').hidden = true; },
+  dit(t, x) { const e = $('lecon'); if (e.dataset.t !== t) { e.dataset.t = t; e.replaceChildren(Object.assign(document.createElement('b'), { textContent: t }), x); } e.hidden = false; },
+  tenir(dt) {
+    if (this.n > 2 || maChute) { $('lecon').hidden = true; return false; } const D = L.D, but = bouc.vise < 0 ? 0 : bouc.vise, lieuT = ['ta tête', 'ton buste', 'ton ventre'][but]; let faire = false;
+    if (this.n === 0 && D < 33) { this.dit('Vise le rouge', TACTILE ? 'Glisse le doigt sur l’écran. Le point te montre où ta lance frappera.' : 'Bouge la souris. Le cercle te montre où ta lance frappera.'); faire = vise.vif || (vise.or && riv.garde === 'neutre'); }
+    else if (this.n === 1 && D < 21) { this.dit(`Il vise ${lieuT}`, TACTILE ? `Touche « ${['Tête', 'Buste', 'Ventre'][but]} » pour y porter ton écu.` : `Porte ton écu avec les flèches haut et bas.`); faire = bouc.couvre; }
+    else if (this.n === 2 && vise.te < 0.05) { this.dit('Frappe !', TACTILE ? 'Le cercle est refermé, touche le bouton.' : 'Le cercle est refermé, clique.'); faire = Tj - L.te < 1; }
+    else { $('lecon').hidden = true; return false; }
+    this.t += dt; this.ok = faire ? this.ok + dt : 0; if (this.ok > (this.n === 0 ? 0.35 : 0) || this.t > 14) { this.n++; this.t = this.ok = 0; $('lecon').hidden = true; son.clic(); return false; } return true;
+  }
+};
 toile.addEventListener('contextmenu', e => e.preventDefault());
 /* plein écran au premier duel, si le navigateur le permet */
 function pleinEcran(on) { if (!TACTILE || xrOn || /Quest|Oculus/i.test(navigator.userAgent)) return; try { if (on && cfg.plein && !document.fullscreenElement && document.fullscreenEnabled) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => { }); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => { }); } catch (e) { } }
@@ -127,13 +151,13 @@ function pencher() { if (cfg.esquive !== 'pencher' || !incline.vu) { vise.pen = 
 /* la garde de l'adversaire, dessinée en grand : rouge = à découvert */
 const NOMS = { neutre: 'En garde', haute: 'Garde haute', basse: 'Garde basse', ouverte: 'Garde ouverte' }; let gardeVue = '';
 function montrerGarde() {
-  if ($('garde').hidden || !riv) return; const k = riv.garde, p = riv.ch.perdu, cle = riv.A.nom + k + p.ecu + (p.cimier || 0); if (cle === gardeVue) return; gardeVue = cle; const e = $('garde').firstChild, g = e.getContext('2d'), nu = p.ecu === 2; g.clearRect(0, 0, 184, 208); g.lineJoin = 'round';
+  if ($('garde').hidden || !riv) return; { const m = $('mire'); m.style.transform = `translate(${(92 + vise.ax * 150) / 2}px,${(47 + (2.45 - 2.12 - vise.ay) * 200) / 2}px)`; m.className = vise.vif ? 'vif' : vise.or ? 'or' : ''; } const k = riv.garde, p = riv.ch.perdu, cle = riv.A.nom + k + p.ecu + (p.cimier || 0); if (cle === gardeVue) return; gardeVue = cle; const e = $('garde').firstChild, g = e.getContext('2d'), nu = p.ecu === 2; g.clearRect(0, 0, 184, 208); g.lineJoin = 'round';
   const forme = (f, ouvert) => { g.beginPath(); f(); g.closePath(); g.fillStyle = ouvert ? '#ff3b22' : 'rgba(243,230,198,.92)'; g.fill(); g.lineWidth = 5; g.strokeStyle = C.encre; g.stroke(); };
   forme(() => { g.moveTo(42, 208); g.lineTo(34, 128); g.quadraticCurveTo(36, 96, 66, 92); g.lineTo(118, 92); g.quadraticCurveTo(148, 96, 150, 128); g.lineTo(142, 208); }, nu || k === 'haute' || k === 'ouverte'); forme(() => { g.moveTo(66, 88); g.lineTo(62, 44); g.quadraticCurveTo(64, 12, 92, 10); g.quadraticCurveTo(120, 12, 122, 44); g.lineTo(118, 88); g.quadraticCurveTo(92, 102, 66, 88); }, k === 'basse' || (nu && k !== 'haute')); g.fillStyle = C.encre; g.fillRect(68, 46, 48, 7);
   if (!nu) { const [x, y] = { neutre: [98, 96], haute: [64, 18], basse: [92, 124], ouverte: [136, 92] }[k]; g.save(); if (p.ecu === 1) { g.beginPath(); g.moveTo(x - 9, y - 9); g.lineTo(x + 90, y - 9); g.lineTo(x + 78, y + 24); g.lineTo(x + 52, y + 44); g.lineTo(x + 38, y + 38); g.lineTo(x + 14, y + 74); g.lineTo(x - 9, y + 68); g.clip(); } g.lineWidth = 9; ecuPath(g, x, y, 72, 88); g.strokeStyle = C.encre; g.stroke(); ecu(g, x, y, 72, riv.A); g.restore(); }
   $('garde').lastChild.textContent = nu ? 'Sans écu' : NOMS[k];
 }
-const TOUCHES = { ArrowLeft: 'g', ArrowRight: 'd', ArrowUp: 'h', ArrowDown: 'b', KeyA: 'g', KeyD: 'd', KeyW: 'h', KeyS: 'b' }, bas2 = new Set(), porterVers = () => { bouc.vx = bas2.has('d') - bas2.has('g'); bouc.vy = bas2.has('h') - bas2.has('b'); }; // positions de ZQSD, quel que soit le clavier
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape' && etat === 'jeu') { pause(); return; } if (TOUCHES[e.code] && etat === 'jeu' && phase !== 'revoir' && !enPause) { e.preventDefault(); bas2.add(TOUCHES[e.code]); porterVers(); return; } if (e.key === ' ' && etat === 'jeu' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (phase === 'arme' && !e.repeat && !enPause) mode === 'duel' ? duel.dire(true) : sonner(); else vise.esq = 1; } });
-addEventListener('keyup', e => { if (e.key === ' ') vise.esq = 0; if (TOUCHES[e.code]) { bas2.delete(TOUCHES[e.code]); porterVers(); } }); addEventListener('blur', () => { bas2.clear(); porterVers(); vise.esq = 0; });
+const TOUCHES = { ArrowUp: -1, ArrowDown: 1, KeyW: -1, KeyS: 1 }; // positions de Z et S, quel que soit le clavier
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape' && etat === 'jeu') { pause(); return; } if (TOUCHES[e.code] && etat === 'jeu' && phase !== 'revoir' && !enPause) { e.preventDefault(); if (!e.repeat) leverEcu(bouc.niv + TOUCHES[e.code]); return; } if (e.key === ' ' && etat === 'jeu' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (e.repeat) return; if (phase === 'revoir') { const b = $('carte').querySelector('.fort'); if (b) b.click(); } else if (phase === 'arme' && !enPause) mode === 'duel' ? duel.dire(true) : sonner(); else vise.esq = 1; } });
+addEventListener('keyup', e => { if (e.key === ' ') vise.esq = 0; }); addEventListener('blur', () => { vise.esq = 0; });
 addEventListener('resize', () => engine.resize()); document.addEventListener('visibilitychange', () => { if (document.hidden && etat === 'jeu' && !xrOn && !enPause && phase !== 'arme') pause(); });
