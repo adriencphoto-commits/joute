@@ -696,7 +696,7 @@ class Quintaine {
    SONS : tout est synthétisé, placé dans l'espace
    ============================================================ */
 /* fichiers du dossier sons/ (créés avec ElevenLabs). Sans fichier, le son synthétisé joue à sa place */
-const ENREG = ['sabot', 'foule', 'ovation', 'chute', 'lance', 'hennissement', 'musique', 'appel', 'victoire', 'stupeur'];
+const ENREG = ['sabot', 'foule', 'ovation', 'chute', 'lance', 'hennissement', 'musique', 'appel', 'victoire', 'victoire2', 'victoire3', 'stupeur'];
 const son = {
   e: {}, der: {},
   charger() { for (const n of ENREG) fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.c.decodeAudioData(b)).then(b => { if (b) this.e[n] = b; }).catch(() => { }); },
@@ -826,7 +826,7 @@ class Voice {
   quit() { this.cut(); if (this.stream) for (const t of this.stream.getTracks()) t.stop(); this.stream = null; this.mic = false; this.err = ''; }
 }
 
-const VERSION = +'202612271108' || 1;
+const VERSION = +'202612271314' || 1;
 /* ============================================================
    À DEUX EN LIGNE : liaison directe entre navigateurs (WebRTC).
    PeerJS ne sert qu'à se trouver avec un code à six chiffres.
