@@ -16,7 +16,7 @@ const duel = {
   },
   /* ---------- entrer en lice, se dire prêt, partir ensemble ---------- */
   entrer() {
-    son.init(); pleinEcran(true); fondu(() => { film.ranger(); mode = 'duel'; etat = 'jeu'; passe = 0; dernier = null; this.fini = false; this.chute = false; this.ecu = 0; this.pret = false; this.attend = null; maTenue.v = MATENUE; mien.racine.setEnabled(true); lance.racine.setEnabled(true); quint.racine.setEnabled(false); ambiancer(this.heure()); this.chevalier(); placer(); ligne.tell({ k: 'la', v: true }); drawRang(); });
+    son.init(); pleinEcran(true); fondu(() => { film.ranger(); if (aTerre) remonter(); mode = 'duel'; etat = 'jeu'; passe = 0; dernier = null; this.fini = false; this.chute = false; this.ecu = 0; this.pret = false; this.attend = null; maTenue.v = MATENUE; mien.racine.setEnabled(true); lance.racine.setEnabled(true); quint.racine.setEnabled(false); ambiancer(this.heure()); this.chevalier(); placer(); ligne.tell({ k: 'la', v: true }); drawRang(); });
   },
   heure() { return HEURES[(this.score[0] + this.score[1]) % HEURES.length]; },
   dire(v) { if (this.pret === v) return; this.pret = v; ligne.tell({ k: 'pret', v }); this.redire(); this.partir(); },
@@ -29,10 +29,10 @@ const duel = {
     const d = dernier, k = this.ecu, S = this.score, note = S[0] || S[1] ? `Manches gagnées, toi ${S[0]}, ${this.nom} ${S[1]}. ` : `Le premier à ${MANCHES} manches l’emporte. `;
     const geste = xrOn ? 'Serre la lance pour te dire prêt. L’écu est à ton autre bras, porte-le sur la forme rouge.' : TACTILE ? 'Glisse pour viser, touche « Frappe » quand le cercle se referme. À gauche, porte l’écu là où il vise.' : 'La souris vise, un clic frappe. Les flèches haut et bas portent l’écu là où il vise.';
     const etatAmi = ligne.cut ? 'Liaison coupée, elle revient toute seule.' : !this.amiLa ? `${this.nom} n’est pas encore en lice.` : this.amiPret ? (this.pret ? 'En selle !' : `${this.nom} est en selle et t’attend.`) : this.pret ? `On attend ${this.nomB}.` : '';
-    carte({ frais: 1, t: d ? d.t : 'Contre ' + this.nomB, x: (d ? d.x + ' ' : note) + (d && !this.fini && (S[0] || S[1]) ? note : '') + (k === 2 ? 'Tu n’as plus d’écu. ' : k === 1 ? 'Ton écu est fendu. ' : '') + (d ? '' : geste + ' ') + etatAmi, a: riv.A, j: [['Toi', maTenue.v / MATENUE], [this.nom, riv.tenue / riv.max]], b: [[this.pret ? 'Prêt, on attend' : this.fini ? 'Revanche' : passe ? 'Charger encore' : 'Charger', () => this.dire(true), 1], this.micro(), ['Quitter', () => this.quitter()]], lance: 1 });
+    carte({ frais: 1, t: d ? d.t : 'Contre ' + this.nomB, x: (d ? d.x + ' ' : note) + (d && !this.fini && (S[0] || S[1]) ? note : '') + (k === 2 ? 'Tu n’as plus d’écu. ' : k === 1 ? 'Ton écu est fendu. ' : '') + (d ? '' : geste + ' ') + etatAmi, a: riv.A, j: [['Toi', maTenue.v / MATENUE], [this.nom, riv.tenue / riv.max]], b: [[this.pret ? 'Prêt, on attend' : this.fini ? (tri.on ? 'Voir le résultat' : 'Revanche') : passe ? 'Charger encore' : 'Charger', () => tri.on && this.fini ? tri.fini(this.score[0] > this.score[1], false, `${this.score[0]} manche${this.score[0] > 1 ? 's' : ''} à ${this.score[1]}.`) : this.dire(true), 1], this.micro(), ['Quitter', () => this.quitter()]], lance: tri.on && this.fini ? 0 : 1 });
   },
   micro() { return [ligne.voix.mic ? 'Micro ouvert' : 'Micro coupé', () => ligne.voix.toggle()]; },
-  redire() { if (!courante || !courante.frais) return; if (etat === 'accueil') { if (xrOn) this.carteXR(); } else if (phase === 'arme') this.carte(); else if (courante.t === 'Duel en ligne') this.pause(); },
+  redire() { if (!courante || !courante.frais) return; if (etat === 'accueil') { if (xrOn) this.carteXR(); } else if (aPied()) { if (phase === 'arme') tri.carteLigne(); } else if (phase === 'arme') this.carte(); else if (courante.t === 'Duel en ligne') this.pause(); },
   pause() { carte({ frais: 1, t: 'Duel en ligne', x: `${this.nom} ne peut pas s’arrêter en plein galop, la passe continue.`, b: [['Reprendre', () => { carte(null); if (phase === 'arme') this.carte(); }, 1], this.micro(), ['Quitter', () => this.quitter()]] }); },
   quitter() { ligne.tell({ k: 'la', v: false }); this.dire(false); quitter(); },
   /* ---------- les coups ---------- */
@@ -67,8 +67,8 @@ const duel = {
   },
   /* ---------- la carte dans le casque, avant d'entrer en lice ---------- */
   carteXR() {
-    const st = ligne.status, r = ['Retour', menuXR]; if (ligne.on) return carte({ frais: 1, t: 'Contre ' + this.nomB, x: this.amiLa ? `${this.nom} est déjà en lice.` : `${this.nom} est relié à toi.`, b: [['Entrer en lice', () => this.entrer(), 1], this.micro(), r] });
-    if (st === 'attente') return carte({ frais: 1, t: ligne.code.replace(/(...)/, '$1 '), x: 'Donne ce code à ton ami. Il ouvre la joute, choisit « À deux en ligne » et le tape.', b: [['Fermer', () => { ligne.close(); }], r] });
+    const st = ligne.status, r = ['Retour', menuXR]; if (ligne.on) return carte({ frais: 1, t: 'Contre ' + this.nomB, x: this.amiLa ? `${this.nom} est déjà en lice.` : `${this.nom} est relié à toi.`, b: [['Entrer', () => tri.entrerLigne(), 1], [NOMEP[tri.quoi], () => { const K = Object.keys(NOMEP); tri.changer(K[(K.indexOf(tri.quoi) + 1) % K.length]); }], this.micro(), r] });
+    if (st === 'attente') return carte({ frais: 1, t: ligne.code.replace(/(...)/, '$1 '), x: 'Donne ce code à ton ami. Il ouvre la joute, choisit « À deux » et le tape.', b: [['Fermer', () => { ligne.close(); }], r] });
     if (this.saisie !== null && this.saisie !== undefined) return carte({ frais: 1, t: this.saisie.padEnd(6, '·').replace(/(...)/, '$1 '), pave: 1, b: [['Rejoindre', () => this.rejoindre(this.saisie), 1], ['Effacer', () => { this.saisie = this.saisie.slice(0, -1); this.carteXR(); }], ['Retour', () => { this.saisie = null; this.carteXR(); }]] });
     carte({ frais: 1, t: 'À deux', x: ligne.err || { ouverture: 'Ouverture de la lice…', recherche: 'Recherche de ton ami…', parti: 'Ton ami est parti.' }[st] || 'Ouvre une lice et donne le code, ou tape celui de ton ami.', b: [['Ouvrir une lice', () => ligne.create(), 1], ['J’ai un code', () => { this.saisie = ''; this.carteXR(); }], r] });
   },
@@ -76,13 +76,14 @@ const duel = {
 };
 ligne.sauve = () => ({ s: duel.score });
 ligne.dit = m => {
+  if (aPied() && tri.enLigne && EPREUVES[mode].recevoir(m)) return; if (m.k === 'go') { tri.go(m.e); return; } if (m.k === 'quoi') { if (etat === 'accueil') tri.changer(m.e, false); return; }
   if (m.k === '_connecte') { duel.score = [0, 0]; duel.n = 0; duel.recu = -1; duel.fini = duel.amiPret = duel.amiLa = false; son.clic(); if (etat === 'accueil') vueDuel = true; }
   else if (m.k === '_identite') { if (duel.on && phase === 'arme' && ligne.vu !== ligne.autre.nom + ligne.autre.c + ligne.autre.h) { const t = riv.tenue; duel.chevalier(); riv.tenue = t; face.position.set(COULOIR, 0, -ECART); } }
-  else if (m.k === '_coupe') { duel.amiPret = duel.pret = false; if (duel.on) dire('Liaison coupée', 'elle revient toute seule', 2.6); }
-  else if (m.k === '_retour') { duel.amiPret = duel.pret = false; if (duel.on) { ligne.tell({ k: 'la', v: true }); dire('Liaison revenue'); } }
-  else if (m.k === '_parti') { if (duel.on) { dire('Ton ami est parti', '', 2.4); quitter(); } duel.amiLa = false; }
-  else if (m.k === 'la') { const v2 = !!m.v; if (v2 && duel.on && !m.r) ligne.tell({ k: 'la', v: true, r: 1 }); duel.amiLa = v2; if (!v2) { duel.amiPret = false; if (duel.on && phase === 'arme') dire(duel.nom + ' quitte la lice'); } else if (duel.on && duel.pret) ligne.tell({ k: 'pret', v: true }); }
-  else if (m.k === 'pret') { duel.amiPret = !!m.v; duel.partir(); }
+  else if (m.k === '_coupe') { duel.amiPret = duel.pret = false; if (duel.on || aPied()) dire('Liaison coupée', 'elle revient toute seule', 2.6); }
+  else if (m.k === '_retour') { duel.amiPret = duel.pret = false; if (duel.on) { ligne.tell({ k: 'la', v: true }); dire('Liaison revenue'); } else if (aPied() && tri.enLigne) { ligne.tell({ k: 'la', v: true }); if (phase !== 'arme') EPREUVES[mode].reprise(); dire('Liaison revenue'); } }
+  else if (m.k === '_parti') { if (tri.enLigne && aPied()) { dire('Ton ami est parti', '', 2.4); quitter(); } if (duel.on) { dire('Ton ami est parti', '', 2.4); quitter(); } duel.amiLa = false; }
+  else if (m.k === 'la') { const v2 = !!m.v; if (v2 && (duel.on || (aPied() && tri.enLigne)) && !m.r) ligne.tell({ k: 'la', v: true, r: 1 }); duel.amiLa = v2; if (!v2) { duel.amiPret = false; if (duel.on && phase === 'arme') dire(duel.nom + ' quitte la lice'); } else if (duel.on && duel.pret) ligne.tell({ k: 'pret', v: true }); }
+  else if (m.k === 'pret') { duel.amiPret = !!m.v; duel.partir(); tri.partir(); }
   else if (m.k === 'sonne' && !ligne.host && duel.on) { const q = (L, i, a, b) => clamp(+(L && L[i]) || 0, a, b); duel.n = m.n | 0; duel.score = [q(m.s, 0, 0, 99) | 0, q(m.s, 1, 0, 99) | 0]; duel.fini = false; maTenue.v = q(m.t, 0, 0.02, 1) * MATENUE; riv.tenue = q(m.t, 1, 0.02, 1) * riv.max; duel.ecu = q(m.e, 0, 0, 2) | 0; const e = q(m.e, 1, 0, 2) | 0; if (riv.ch.perdu.ecu !== e) riv.ch.voirEcu(e); monEcu(); duel.compter(0.55 - ligne.lat); }
   else if (m.k === 'touche') duel.encaisser(m);
   else if (m.k === 'pare' && duel.on && phase === 'charge') { L.w.x += clamp(+m.x || 0, -1, 1) * 7; L.w.y += clamp(+m.y || 0, -1, 1) * 7; vibrerTout(0.8, 60); son.fer(L.tip, 1.4); dire('Paré !', `${duel.nom} écarte ta lance`); }
@@ -93,11 +94,11 @@ ligne.change = () => { duel.redire(); drawRang(); };
 /* ---------- la page ---------- */
 let vueDuel = false;
 function drawDuel() {
-  const st = ligne.status, att = st === 'attente', on = ligne.on, v = ligne.voix; $('moncode').hidden = !att; $('lecode').textContent = ligne.code; $('creer').hidden = $('rejoindre').hidden = on || att || !LIGNE_OK; $('creer').disabled = st === 'ouverture' || st === 'recherche'; $('b-lice').hidden = !on; $('b-vr2').hidden = !on || $('b-vr').hidden; $('b-micro').hidden = !on; $('b-micro').textContent = v.err || (v.mic ? 'Micro ouvert, couper' : 'Micro coupé, ouvrir'); $('b-micro').setAttribute('aria-pressed', v.mic); $('b-lice').className = $('b-vr').hidden ? 'fort' : ''; $('b-lice').textContent = $('b-vr').hidden ? 'Entrer en lice' : 'Jouer sur cet écran';
-  $('sous').textContent = !LIGNE_OK ? 'Le duel en ligne marche depuis la page publiée du jeu, pas depuis cet aperçu.' : ligne.err || (on ? (ligne.cut ? 'Liaison coupée, elle revient toute seule.' : duel.nom + (duel.amiLa ? ' est en lice et t’attend.' : ' est connecté.')) : { ouverture: 'Ouverture de la lice…', recherche: 'Recherche de ton ami…', attente: 'Le duel commencera quand il aura rejoint.', parti: 'Ton ami est parti.' }[st] || 'Un ami, une barrière entre vous. En VR ou à l’écran, chacun chez soi.');
+  const st = ligne.status, att = st === 'attente', on = ligne.on, v = ligne.voix; $('moncode').hidden = !att; $('lecode').textContent = ligne.code; $('creer').hidden = $('rejoindre').hidden = on || att || !LIGNE_OK; $('creer').disabled = st === 'ouverture' || st === 'recherche'; $('b-lice').hidden = $('quoi').hidden = !on; for (const b of $('quoi').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.e === tri.quoi); $('b-vr2').hidden = !on || $('b-vr').hidden; $('b-micro').hidden = !on; $('b-micro').textContent = v.err || (v.mic ? 'Micro ouvert, couper' : 'Micro coupé, ouvrir'); $('b-micro').setAttribute('aria-pressed', v.mic); $('b-lice').className = $('b-vr').hidden ? 'fort' : ''; $('b-lice').textContent = $('b-vr').hidden ? 'Entrer' : 'Jouer sur cet écran';
+  $('sous').textContent = !LIGNE_OK ? 'Le duel en ligne marche depuis la page publiée du jeu, pas depuis cet aperçu.' : ligne.err || (on ? (ligne.cut ? 'Liaison coupée, elle revient toute seule.' : duel.nom + (duel.amiLa ? ' est en lice et t’attend.' : ' est connecté.')) : { ouverture: 'Ouverture de la lice…', recherche: 'Recherche de ton ami…', attente: 'Le duel commencera quand il aura rejoint.', parti: 'Ton ami est parti.' }[st] || 'Le triathlon ou une seule épreuve, face à un ami. En VR ou à l’écran, chacun chez soi.');
 }
 $('b-duel').onclick = () => { vueDuel = true; drawRang(); };
-$('creer').onclick = () => { son.init(); ligne.create(); }; $('rejoindre').onsubmit = e => { e.preventDefault(); son.init(); duel.rejoindre($('code').value.replace(/\D/g, '')); }; $('b-lice').onclick = () => duel.entrer(); $('b-vr2').onclick = () => entrerVR(); $('b-micro').onclick = () => { son.init(); ligne.voix.toggle(); };
+$('creer').onclick = () => { son.init(); ligne.create(); }; $('rejoindre').onsubmit = e => { e.preventDefault(); son.init(); duel.rejoindre($('code').value.replace(/\D/g, '')); }; $('b-lice').onclick = () => tri.entrerLigne(); $('b-vr2').onclick = () => entrerVR(); $('b-micro').onclick = () => { son.init(); ligne.voix.toggle(); };
 $('copier').onclick = async () => { const u = location.href.split('#')[0] + '#' + ligne.code; try { await navigator.clipboard.writeText(u); $('copier').textContent = 'Lien copié'; } catch (e) { $('copier').textContent = 'Copie refusée, donne le code'; } setTimeout(() => { $('copier').textContent = 'Copier le lien'; }, 2200); };
 Id.champs($('identite'), () => { ligne.presenter(); });
 if (LIGNE_OK) { const g = ligne.restore(); if (g) { vueDuel = true; if (g.p && Array.isArray(g.p.s)) duel.score = g.p.s.map(x => clamp(x | 0, 0, 99)); } else if (/^#\d{6}$/.test(location.hash)) { vueDuel = true; $('code').value = location.hash.slice(1); } }
