@@ -8,7 +8,7 @@ const mesure = { n: 0, t: 0, q: 0, calme: 2, raz() { this.n = this.t = 0; this.c
 function camera(dt) {
   const port = engine.getRenderWidth() < engine.getRenderHeight(), kp = 1 - Math.exp(-6 * dt); cam.fovMode = port ? B.Camera.FOVMODE_HORIZONTAL_FIXED : B.Camera.FOVMODE_VERTICAL_FIXED;
   const vD = riv ? -(monde.position.z + face.position.z) : 46 - monde.position.z; if (etat === 'accueil') { // contre-plongée sur le chevalier au galop
-    cam.fov = port ? 0.80 : 0.62; const a = 0.62 + Math.sin(T * 0.13) * 0.24, r = port ? 6.6 : 6.4, cy = Math.cos(a), sy = Math.sin(a); cam.position.set(sy * r, 1.15, cy * r); const dec = port ? 0 : -1.35 * Math.min(1.25, engine.getAspectRatio(cam) / 1.5); voulu.set(cy * dec, port ? 0.30 : 1.62, -sy * dec).subtractInPlace(cam.position).normalize(); regard.copyFrom(voulu); }
+    cam.fov = port ? 0.80 : 0.62; const a = 0.62 + Math.sin(T * 0.13) * 0.24, r = port ? 6.6 : 6.4, cy = Math.cos(a), sy = Math.sin(a); cam.position.set(sy * r, 1.15, cy * r); const dec = port ? 0 : -1.35 * Math.min(1.25, engine.getAspectRatio(cam) / 1.5); voulu.set(cy * dec, port ? -1.95 : 1.62, -sy * dec).subtractInPlace(cam.position).normalize(); regard.copyFrom(voulu); }
   else {
     cam.fov = port ? (phase === 'revoir' ? 1.10 : mix(0.68, 0.84, doux((8 - vD) / 6))) : phase === 'revoir' ? 0.90 : 0.74; const D = vD, tombe = riv && riv.vaincu && phase !== 'sacre' && phase !== 'revoir';
     pencher(); vise.e = vers(vise.e || 0, Math.abs(vise.pen) > vise.esq ? vise.pen : vise.esq, 9, dt); const g = mien.g, w = mien.ph * TAU; tete.p.set(vise.e * 0.36, OEIL - Math.abs(vise.e) * 0.07 + Math.sin(w + 0.9) * 0.022 * g, 0); if (phase === 'terre') tete.p.y = OEIL;
@@ -56,8 +56,8 @@ scene.onBeforeRenderObservable.add(() => {
   pas(dt);
 });
 let arret = false;
-(async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-vr'); } catch (e) { } $('b-vr').hidden = !ok; if (ok) { $('b-tournoi').className = ''; $('b-tournoi').textContent = 'Jouer sur cet écran'; } else { $('ou').hidden = false; $('ou').textContent = /Quest|Oculus/i.test(navigator.userAgent) ? 'La VR est bloquée dans cette page intégrée.' : 'En VR, ouvre cette page dans le navigateur du Quest.'; } })();
-if (document.fonts) Promise.all([`700 40px ${TITRE}`, `400 40px ${TEXTE}`, `600 40px ${TEXTE}`].map(f => document.fonts.load(f))).catch(() => { });
+(async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-vr'); } catch (e) { } $('b-vr').hidden = !ok; $('note').textContent = ok ? 'Les modes ci-dessus se jouent sur cet écran.' : /Quest|Oculus/i.test(navigator.userAgent) ? 'La VR est bloquée dans cette page intégrée.' : 'Pour jouer en VR, ouvre cette page dans un casque Quest.'; })();
+if (document.fonts) Promise.all([`400 40px ${TITRE}`, `400 40px ${TEXTE}`, `600 40px ${TEXTE}`].map(f => document.fonts.load(f))).catch(() => { });
 if (/github\.io$/.test(location.hostname)) for (const [rel, href] of [['manifest', 'manifest.webmanifest'], ['icon', 'icone-192.png'], ['apple-touch-icon', 'icone-192.png']]) document.head.append(Object.assign(document.createElement('link'), { rel, href })); // installable sur l'écran d'accueil
 vitrine(); drawRang(); foule.joie = 0.3;
 scene.executeWhenReady(() => { $('charge') && $('charge').remove(); }); setTimeout(() => $('charge') && $('charge').remove(), 6000);

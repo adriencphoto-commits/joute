@@ -33,3 +33,7 @@ En VR : serrer la manette sur la lance pour partir (main droite ou gauche au cho
 - `construire.py` : fabrique `index.html` et `version.json` à partir de `source/` (`python3 construire.py`)
 
 Aucun modèle ni image à charger, tout est calculé par le jeu, sauf les sons du dossier `sons/`. Moteur 3D Babylon.js chargé depuis jsDelivr, polices Grenze et Grenze Gotisch (SIL OFL) depuis Google Fonts.
+
+## Interface commune
+
+Les menus suivent la même feuille de style dans tous les jeux Ludaro (interface/interface.css). L'original est dans le dépôt `ludaro`, `commun/interface.css`. Ici, on ne règle que les couleurs, avec les variables `--ui-*`.

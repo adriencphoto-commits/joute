@@ -8,7 +8,7 @@ const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, t) =>
 const vers = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);          // rapprochement amorti
 let graine = 7; const alea = (a = 1, b) => { graine = (graine * 16807) % 2147483647; const r = graine / 2147483647; return b === undefined ? r * a : a + r * (b - a); }; // décor toujours identique
 const hasard = (a, b) => a + Math.random() * (b - a);
-const TITRE = '"Grenze Gotisch","Grenze",Georgia,serif', TEXTE = 'Grenze,Georgia,serif';
+const TITRE = '"Abril Fatface",Didot,Georgia,serif', TEXTE = 'Jost,Futura,system-ui,sans-serif';
 const C = { gueules: '#8e1b26', sombre: '#6d121c', os: '#f3e6c6', or: '#e8b84a', encre: '#21140f', doux: '#e9c9b4' };
 
 const toile = $('vue');
