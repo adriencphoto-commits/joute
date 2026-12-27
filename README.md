@@ -5,7 +5,7 @@ Duel à cheval à la lance en réalité virtuelle (Meta Quest), ou à jouer sur 
 **Jouer : https://adriencphoto-commits.github.io/joute/**
 
 - La lance dans une main, l'écu dans l'autre : il faut frapper et se protéger dans la même passe
-- Un cercle montre où sa lance va frapper, rouge à découvert, bleu quand l'écu est en place. L'écu arrête le coup et s'abîme ; tenu de biais (en VR) ou levé au tout dernier moment (à l'écran), il dévie la lance et l'adversaire vacille
+- Une forme rouge montre où sa lance va frapper (un écu au casque, un cercle à l'écran), bleue quand l'écu est en place. L'écu arrête le coup et s'abîme ; tenu de biais (en VR) ou levé au tout dernier moment (à l'écran), il dévie la lance et l'adversaire vacille
 - À deux en ligne avec un code à six chiffres et la voix, en VR ou à l'écran, en deux manches gagnantes
 - La lance pèse : elle se baisse quelques secondes avant le choc. Trop tôt, le bras fatigue, la pointe tremble puis tombe
 - Tout s'entrechoque : la lance bute sur le cheval, la barrière, le sol et l'adversaire, l'écu aussi. Les deux lances se touchent, et un coup sec écarte celle d'en face
@@ -19,7 +19,9 @@ Duel à cheval à la lance en réalité virtuelle (Meta Quest), ou à jouer sur 
 - Après chaque passe, gagnée, perdue ou ratée, les deux coups sont rejoués au ralenti avec ce que chacun a donné, à tourner et à rembobiner
 - Une quintaine pour s'entraîner
 
-En VR : serrer la manette sur la lance pour partir (main droite ou gauche au choix dans les réglages), l'écu suit l'autre manette, A ou X pour se recentrer, B ou Y pour la pause.
+En VR, le temps ralentit à l'approche et une seule consigne s'affiche à la fois au-dessus de l'adversaire. Un écu rouge à couvrir, un anneau doré à viser, et la lance frappe ce que la main montre. L'écu devient transparent quand il cache la vue. La toute première charge se joue pas à pas.
+
+Commandes : serrer la manette sur la lance pour partir (main droite ou gauche au choix dans les réglages), l'écu suit l'autre manette, A ou X pour se recentrer, B ou Y pour la pause.
 
 À l'écran, on joue derrière son chevalier et le temps ralentit à l'approche. Sur téléphone : toucher « Baisse » à l'approche, glisser pour viser un point de son corps, toucher « Frappe » quand le cercle se referme, et choisir la hauteur de l'écu (tête, buste, ventre). À la souris : cliquer pour baisser la lance, viser, cliquer encore pour frapper, flèches haut et bas pour l'écu, espace pour esquiver. La toute première charge se joue pas à pas. Le jeu s'installe sur l'écran d'accueil.
 
