@@ -13,9 +13,12 @@ Trois épreuves de chevalier en réalité virtuelle (Meta Quest), ou à jouer su
 
 ## Le trébuchet
 
-- Abattre les trois tours d'en face avant de perdre les siennes
-- En VR : tourner le treuil à droite pour la distance, pousser la barre devant soi pour orienter, tirer la corde à gauche. Quand un boulet arrive, il faut vraiment se baisser derrière la palissade
-- À l'écran : glisser pour orienter, garder « Treuil » pour charger, « Tirer », et « S'abriter »
+- Un camp de siège au crépuscule, entre braseros, tentes et tours de bois. Abattre les trois tours d'en face avant de perdre les siennes : chaque pierre fait tomber un ou deux étages, qui basculent et brûlent
+- Il faut se cacher derrière trois panneaux de rondins. Un boulet en feu fend un panneau, un second le brise, et il se relève un peu plus tard. Un panneau marqué d'un cercle rouge va céder : passer derrière un autre
+- Une corne annonce une volée de flèches : rester baissé jusqu'à la dernière. Une pierre peut aussi raser la palissade : se pencher hors du cercle rouge
+- Trois coups reçus et l'épreuve est perdue (quatre en difficulté douce). Les trois écus pendus devant soi les comptent
+- En VR : tourner le treuil à droite pour la distance, pousser la barre devant soi pour orienter, tirer la corde à gauche, et se baisser pour de vrai
+- À l'écran : glisser pour orienter, garder « Treuil » pour charger, « Tirer », et garder « S'abriter » dès qu'il rougit
 
 ## L'épée
 
@@ -52,7 +55,7 @@ Commandes : serrer la manette sur la lance pour partir (main droite ou gauche au
 - `index.html` : le jeu complet, en une seule page (c'est elle qui est en ligne)
 - `version.json` : numéro de version
 - `manifest.webmanifest`, `icone-*.png` : installation sur l'écran d'accueil
-- `sons/` : sabot, foule, ovation, chute en armure, lance brisée, hennissement, trébuchet, treuil, boulet, tour qui s'écroule, épées et musique du tournoi, créés avec ElevenLabs (elevenlabs.io), offre gratuite, usage non commercial
+- `sons/` : sabot, foule, ovation, chute en armure, lance brisée, hennissement, trébuchet, treuil, boulet, tour qui s'écroule, corne, flèches, épées et musique du tournoi, créés avec ElevenLabs (elevenlabs.io), offre gratuite, usage non commercial
 - `source/` : le code d'origine, rangé par parties
 - `construire.py` : fabrique `index.html` et `version.json` à partir de `source/` (`python3 construire.py`)
 

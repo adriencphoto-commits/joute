@@ -7,6 +7,7 @@ const AMB = {
   orage: { h: [0.52, 0.53, 0.52], z: [0.17, 0.21, 0.27], nu: [[0.60, 0.62, 0.64], [0.20, 0.22, 0.26]], couv: 0.38, sol: SOLEIL, sc: [0.80, 0.88, 1], si: 1.7, fog: [0.36, 0.38, 0.39], fd: 0.0060, exp: 1.12, env: 0.85, halo: 0.12 },
   rasant: { h: [1, 0.70, 0.38], z: [0.36, 0.42, 0.62], nu: [[1, 0.78, 0.50], [0.78, 0.42, 0.38]], couv: 0.52, sol: V(-0.13, 0.17, -0.97).normalize(), sc: [1, 0.62, 0.32], si: 4.4, fog: [0.92, 0.56, 0.28], fd: 0.0052, exp: 1.12, env: 0.72, halo: 2.4 },
   soir: { h: [1, 0.74, 0.46], z: [0.28, 0.40, 0.64], nu: [[1, 0.84, 0.60], [0.80, 0.52, 0.46]], couv: 0.48, sol: V(0.60, 0.42, 0.66).normalize(), sc: [1, 0.74, 0.46], si: 4.2, fog: [0.90, 0.66, 0.42], fd: 0.0040, exp: 1.14, env: 0.88, halo: 1.4 },
+  siege: { h: [1, 0.56, 0.27], z: [0.17, 0.20, 0.42], nu: [[1, 0.62, 0.36], [0.52, 0.28, 0.34]], couv: 0.46, sol: V(-0.70, 0.27, -0.66).normalize(), sc: [1, 0.60, 0.32], si: 4.6, fog: [0.62, 0.36, 0.24], fd: 0.0052, exp: 1.22, env: 0.92, halo: 1.05, feux: 0.55 },
   nuit: { h: [0.13, 0.14, 0.22], z: [0.020, 0.032, 0.085], nu: [[0.17, 0.19, 0.27], [0.07, 0.08, 0.13]], couv: 0.56, sol: V(0.45, 0.62, 0.42).normalize(), sc: [0.62, 0.72, 1], si: 1.7, fog: [0.030, 0.036, 0.066], fd: 0.0058, exp: 1.5, env: 1.35, halo: 0.05, nuit: 1 },
 };
 function ciel(x, y, z, n, A) { // couleur du ciel dans une direction ; n : densité de nuage
@@ -17,7 +18,7 @@ function ciel(x, y, z, n, A) { // couleur du ciel dans une direction ; n : densi
 function reflets(A) { // reflets : même ciel, sol sableux, flambeaux la nuit
   const S = 64, F = [(u, v) => [1, -v, -u], (u, v) => [-1, -v, u], (u, v) => [u, 1, v], (u, v) => [u, -1, -v], (u, v) => [u, -v, 1], (u, v) => [-u, -v, -1]], K = B.Constants, so = A.nuit ? 0.22 : A === AMB.orage ? 0.55 : 1, faces = F.map(f => {
     const d = new Uint8Array(S * S * 4); for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { let [x, y, z] = f((i + 0.5) / S * 2 - 1, (j + 0.5) / S * 2 - 1); const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l; const c = ciel(x, y, z, -1, A); if (y < 0.05) { const t = doux((0.05 - y) / 0.10), q = (0.30 - 0.1 * y) * so; c[0] = mix(c[0], q * 1.15, t); c[1] = mix(c[1], q * 0.92, t); c[2] = mix(c[2], q * 0.66, t); }
-      if (A.nuit) { const a = Math.atan2(x, z), e = Math.exp(-((y - 0.10) * (y - 0.10)) / 0.030) * (0.22 + 0.9 * Math.pow(Math.max(0, Math.cos(a * 5)), 6)) * (0.35 + 0.65 * Math.abs(x)); c[0] += 1.05 * e; c[1] += 0.52 * e; c[2] += 0.17 * e; }
+      if (A.nuit || A.feux) { const a = Math.atan2(x, z), e = (A.feux || 1) * Math.exp(-((y - 0.10) * (y - 0.10)) / 0.030) * (0.22 + 0.9 * Math.pow(Math.max(0, Math.cos(a * 5)), 6)) * (0.35 + 0.65 * Math.abs(x)); c[0] += 1.05 * e; c[1] += 0.52 * e; c[2] += 0.17 * e; }
       const o = (j * S + i) * 4; for (let q = 0; q < 3; q++) d[o + q] = clamp(c[q]) * 255; d[o + 3] = 255; } return d;
   });
   const t = new B.RawCubeTexture(scene, faces, S, K.TEXTUREFORMAT_RGBA, K.TEXTURETYPE_UNSIGNED_BYTE, true, false, B.Texture.TRILINEAR_SAMPLINGMODE); t.gammaSpace = true;
