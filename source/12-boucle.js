@@ -57,7 +57,7 @@ scene.onBeforeRenderObservable.add(() => {
   pas(dt);
 });
 let arret = false;
-(async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-vr'); } catch (e) { } $('b-vr').hidden = !ok; $('note').textContent = ok ? 'Les modes ci-dessus se jouent sur cet écran.' : /Quest|Oculus/i.test(navigator.userAgent) ? 'La VR est bloquée dans cette page intégrée.' : 'Pour jouer en VR, ouvre cette page dans un casque Quest.'; })();
+(async () => { let ok = false; try { ok = !!navigator.xr && !(/Android|iPhone/.test(navigator.userAgent) && /Mobile/.test(navigator.userAgent) && !/Oculus|Quest|Pico/i.test(navigator.userAgent)) && await navigator.xr.isSessionSupported('immersive-vr'); } catch (e) { } $('b-vr').hidden = !ok; $('note').textContent = ok ? 'Les modes ci-dessus se jouent sur cet écran.' : /Quest|Oculus/i.test(navigator.userAgent) ? 'La VR est bloquée dans cette page intégrée.' : 'Pour jouer en VR, ouvre cette page dans un casque Quest.'; })();
 if (document.fonts) Promise.all([`400 40px ${TITRE}`, `400 40px ${TEXTE}`, `600 40px ${TEXTE}`].map(f => document.fonts.load(f))).catch(() => { });
 if (/github\.io$/.test(location.hostname)) for (const [rel, href] of [['manifest', 'manifest.webmanifest'], ['icon', 'icone-192.png'], ['apple-touch-icon', 'icone-192.png']]) document.head.append(Object.assign(document.createElement('link'), { rel, href })); // installable sur l'écran d'accueil
 vitrine(); drawRang(); foule.joie = 0.3;
